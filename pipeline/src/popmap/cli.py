@@ -7,10 +7,11 @@ from typing import Annotated
 import typer
 
 from popmap import __version__
-from popmap.config import DATA_ENV_VAR, ConfigError, raw_dir, resolve_data_root
+from popmap.config import DATA_ENV_VAR, ConfigError, raw_dir, resolve_data_root, staged_dir
 from popmap.fetch import IntegrityError, fetch_files
 from popmap.http import make_client
 from popmap.sources import census_in_a02
+from popmap.sources.census_in_a02.stage import StageError, stage
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="pop-map data pipeline.")
 
@@ -79,3 +80,27 @@ def fetch(
     typer.echo(f"{len(outcomes) - len(missing)}/{len(outcomes)} files present in {folder}")
     if missing:
         raise typer.Exit(1)
+
+
+@app.command()
+def extract(
+    source: Annotated[str, typer.Argument(help="Source ID, e.g. census-in-a02.")],
+    data_dir: DataDir = None,
+) -> None:
+    """Parse a source's raw files into staged/<source-id>/ (rows.parquet, notes, summary)."""
+    if source != census_in_a02.SOURCE_ID:
+        typer.echo(f"error: unknown source {source!r}", err=True)
+        raise typer.Exit(2)
+    try:
+        root = resolve_data_root(data_dir)
+        summary = stage(raw_dir(root, source), staged_dir(root, source))
+    except ConfigError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    except StageError as exc:
+        typer.echo(f"extract error: {exc}", err=True)
+        raise typer.Exit(3) from exc
+    typer.echo(
+        f"{summary['rows']} rows, {summary['areas']} areas, {summary['warnings']} warnings "
+        f"-> {staged_dir(root, source)}"
+    )

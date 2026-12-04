@@ -28,3 +28,8 @@ def resolve_data_root(explicit: Path | None = None) -> Path:
 def raw_dir(root: Path, source_id: str) -> Path:
     """Folder holding a source's untouched downloads and its manifest."""
     return root / "raw" / source_id
+
+
+def staged_dir(root: Path, source_id: str) -> Path:
+    """Folder holding a source's parsed tables (rebuilt from raw on every run)."""
+    return root / "staged" / source_id
