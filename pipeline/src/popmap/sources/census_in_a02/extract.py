@@ -36,6 +36,7 @@ _MARKER_ONLY = re.compile(rf"^{_MARKS}+$")
 _NUMBER = re.compile(
     rf"^(?P<marker>{_MARKS}*?)\s*(?P<sign>[+-]?)\s*(?P<digits>\d[\d,]*)(?P<fraction>\.\d+)?$"
 )
+_NAME_MARKER = re.compile(rf"^(?P<name>.*?)\s*(?P<marker>{_MARKS}+)$")
 _HEADER_WORDS = (
     "state",
     "district",
@@ -68,6 +69,7 @@ class A02Row:
     district_code: str
     level: Level
     area_name: str
+    area_marker: str | None  # footnote marker printed after the name, e.g. 'Nagaland ^'
     year: int
     year_marker: str | None
     row_marker: str | None
@@ -248,6 +250,9 @@ def extract_sheet(rows: Sequence[Sequence[Cell]], *, expected_state: str | None)
             variation_pct = Parsed(None, "not-applicable", None, variation_pct.raw)
         owner = blocks[block_id]
         state, district = owner["state"], owner["district"]
+        name_match = _NAME_MARKER.match(owner["name"])
+        area_name = name_match["name"] if name_match else owner["name"]
+        area_marker = name_match["marker"] if name_match else None
         level: Level = "india" if state == "00" else "state" if district == "000" else "district"
         result.rows.append(
             A02Row(
@@ -255,7 +260,8 @@ def extract_sheet(rows: Sequence[Sequence[Cell]], *, expected_state: str | None)
                 state_code=state,
                 district_code=district,
                 level=level,
-                area_name=owner["name"],
+                area_name=area_name,
+                area_marker=area_marker,
                 year=year,
                 year_marker=year_marker,
                 row_marker=row_marker,

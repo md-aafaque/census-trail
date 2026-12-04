@@ -1,0 +1,92 @@
+# Documented reasons for every comparison in census-in-a02 that does not match exactly.
+# A validation finding passes only if an entry here has the same check, file, area, year,
+# measure and difference. Sources: the notes printed under each A-02 table (archived
+# official files, retrieved 2026-12-04) or exact arithmetic on the table's own figures.
+
+[[explained]]
+check = "V-ARITH-1"
+file = "00/spreadsheet"
+area = "00/000"
+measure = "persons"
+diffs = { 1901 = 246354, 1931 = 258628, 1941 = 285011 }
+reason = "India file note '$': Puducherry's population by sex is not available for 1901, 1931 and 1941, so India's male and female totals exclude it. The differences equal the Puducherry figures the note gives."
+
+[[explained]]
+check = "V-ARITH-1"
+file = "03/spreadsheet"
+area = "03/051"
+measure = "persons"
+diffs = { 1911 = -1 }
+reason = "Rupnagar 1911: males + females exceed persons by 1 in both the official spreadsheet and the official PDF. Published inconsistency; kept as published (KI-010)."
+
+[[explained]]
+check = "V-AGG-1"
+file = "28/spreadsheet"
+area = "28/000"
+measure = "persons"
+diffs = { 1901 = 21599, 1911 = 70744, 1921 = -16456, 1931 = -8240 }
+reason = "Andhra Pradesh file note '*': district totals for 1901-1931 do not tally with the state because of an error in Table A-2 of 1941 when Medak and Nizamabad were recast. The note gives these exact differences."
+
+[[explained]]
+check = "V-AGG-1"
+file = "28/spreadsheet"
+area = "28/000"
+measure = "males"
+diffs = { 1901 = 17587, 1911 = 35406, 1921 = -7480, 1931 = -3248 }
+reason = "Same 1941 recasting error as for persons (Andhra Pradesh note '*'). The note states only the persons differences; these follow from the same cause."
+
+[[explained]]
+check = "V-AGG-1"
+file = "28/spreadsheet"
+area = "28/000"
+measure = "females"
+diffs = { 1901 = 4012, 1911 = 35338, 1921 = -8976, 1931 = -4992 }
+reason = "Same 1941 recasting error as for persons (Andhra Pradesh note '*'). The note states only the persons differences; these follow from the same cause."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "13/spreadsheet"
+area = "13/000"
+measure = "variation_abs"
+diffs = { 1951 = -7025, 1961 = -127250 }
+reason = "Nagaland notes iv and v: the decadal variation leaves out areas censused for the first time (Tuensang 7,025 in 1951; Tuensang 74,392 and Mon 59,883 in 1961, net of the 1951 figure: 134,275 - 7,025 = 127,250)."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "00/spreadsheet"
+area = "13/000"
+measure = "variation_abs"
+diffs = { 1951 = -7025, 1961 = -127250 }
+reason = "India file notes '@' and '^' 3: Nagaland's variation leaves out newly censused areas of Tuensang and Mon. Same figures as the Nagaland file (the two files split the 1961 total of 134,275 differently between Tuensang and Mon; KI-011)."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "00/spreadsheet"
+area = "00/000"
+measure = "variation_abs"
+diffs = { 1951 = -7025, 1961 = -463808 }
+reason = "India's variation leaves out areas censused for the first time: Tuensang in 1951 (7,025; note '@'), and in 1961 Nagaland's new areas (127,250) plus Arunachal Pradesh (336,558; first censused in 1961, note '*'). 127,250 + 336,558 = 463,808 exactly; the composition is inferred from this arithmetic."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "16/spreadsheet"
+area = "16/289"
+measure = "variation_missing"
+diffs = { 1911 = 0 }
+reason = "Tripura note '*': West Tripura's 1901 figure includes Udaipur and Amarpur sub-divisions and is not comparable, so the 1911 variation is published as N.A."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "13/spreadsheet"
+area = "13/000"
+measure = "variation_pct"
+diffs = { 1961 = 0.47 }
+reason = "Nagaland 1961: the published 14.07% uses a 1951 base that also leaves out Tuensang's 7,025 newly censused in 1951 (notes iv, v): 28,975 / (212,975 - 7,025) = 14.0689%."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "00/spreadsheet"
+area = "13/000"
+measure = "variation_pct"
+diffs = { 1961 = 0.47 }
+reason = "Nagaland 1961: the published 14.07% uses a 1951 base that also leaves out Tuensang's 7,025 newly censused in 1951 (India file notes '@', '^'): 28,975 / (212,975 - 7,025) = 14.0689%."

@@ -33,3 +33,8 @@ def raw_dir(root: Path, source_id: str) -> Path:
 def staged_dir(root: Path, source_id: str) -> Path:
     """Folder holding a source's parsed tables (rebuilt from raw on every run)."""
     return root / "staged" / source_id
+
+
+def reports_dir(root: Path, source_id: str) -> Path:
+    """Folder holding validation reports for a source."""
+    return root / "reports" / source_id

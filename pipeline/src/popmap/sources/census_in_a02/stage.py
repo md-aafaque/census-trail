@@ -20,6 +20,20 @@ from popmap.manifest import load_manifest
 from popmap.sources.census_in_a02.catalog import SOURCE_ID
 from popmap.sources.census_in_a02.extract import A02Row, ExtractError, Parsed, extract_sheet
 
+DECADAL_ROUNDS = frozenset(range(1901, 2012, 10))
+# Territories whose early censuses were not held in India's decadal rounds. India's totals
+# use these figures for the nearest round: Goa, Daman & Diu and Dadra & Nagar Haveli
+# (Portuguese censuses of 1900-1960, Dadra & Nagar Haveli 1962) and Puducherry (French
+# census of 1948 instead of 1951). Verified by exact arithmetic: with this mapping the
+# states add up to India for every round and measure (check V-AGG-2).
+OFF_ROUND_YEARS: dict[tuple[str, int], int] = {
+    **{(code, year): year + 1 for code in ("25", "26", "30") for year in (1900, 1910, 1940, 1950)},
+    ("25", 1960): 1961,
+    ("30", 1960): 1961,
+    ("26", 1962): 1961,
+    ("34", 1948): 1951,
+}
+
 MEASURES = ("persons", "variation_abs", "variation_pct", "males", "females")
 _COUNT_MEASURES = frozenset({"persons", "variation_abs", "males", "females"})
 
@@ -32,7 +46,9 @@ SCHEMA: dict[str, Any] = {
     "district_code": pl.String,
     "level": pl.String,
     "area_name": pl.String,
+    "area_marker": pl.String,
     "year": pl.Int16,
+    "census_round": pl.Int16,
     "year_marker": pl.String,
     "row_marker": pl.String,
 }
@@ -47,6 +63,16 @@ class StageError(RuntimeError):
     """The raw inputs are missing, changed or cannot be extracted."""
 
 
+def census_round(state_code: str, year: int) -> int:
+    """The national decadal round a census year belongs to (see OFF_ROUND_YEARS)."""
+    if year in DECADAL_ROUNDS:
+        return year
+    try:
+        return OFF_ROUND_YEARS[(state_code, year)]
+    except KeyError:
+        raise StageError(f"state {state_code}: census year {year} is not a known round") from None
+
+
 def _record(row: A02Row, file_key: str, sha256: str, sheet: str) -> dict[str, object]:
     out: dict[str, object] = {
         "file_key": file_key,
@@ -57,7 +83,9 @@ def _record(row: A02Row, file_key: str, sha256: str, sheet: str) -> dict[str, ob
         "district_code": row.district_code,
         "level": row.level,
         "area_name": row.area_name,
+        "area_marker": row.area_marker,
         "year": row.year,
+        "census_round": census_round(row.state_code, row.year),
         "year_marker": row.year_marker,
         "row_marker": row.row_marker,
     }

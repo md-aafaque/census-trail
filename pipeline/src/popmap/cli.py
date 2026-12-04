@@ -4,14 +4,24 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
+import polars as pl
 import typer
 
 from popmap import __version__
-from popmap.config import DATA_ENV_VAR, ConfigError, raw_dir, resolve_data_root, staged_dir
+from popmap.config import (
+    DATA_ENV_VAR,
+    ConfigError,
+    raw_dir,
+    reports_dir,
+    resolve_data_root,
+    staged_dir,
+)
 from popmap.fetch import IntegrityError, fetch_files
 from popmap.http import make_client
 from popmap.sources import census_in_a02
+from popmap.sources.census_in_a02.report import write_report
 from popmap.sources.census_in_a02.stage import StageError, stage
+from popmap.sources.census_in_a02.validate import validate as run_checks
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="pop-map data pipeline.")
 
@@ -104,3 +114,31 @@ def extract(
         f"{summary['rows']} rows, {summary['areas']} areas, {summary['warnings']} warnings "
         f"-> {staged_dir(root, source)}"
     )
+
+
+@app.command()
+def validate(
+    source: Annotated[str, typer.Argument(help="Source ID, e.g. census-in-a02.")],
+    data_dir: DataDir = None,
+) -> None:
+    """Run the V-xxx checks on a source's staged table and write a report."""
+    if source != census_in_a02.SOURCE_ID:
+        typer.echo(f"error: unknown source {source!r}", err=True)
+        raise typer.Exit(2)
+    try:
+        root = resolve_data_root(data_dir)
+    except ConfigError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    rows = staged_dir(root, source) / "rows.parquet"
+    if not rows.is_file():
+        typer.echo(f"error: {rows} not found; run extract first", err=True)
+        raise typer.Exit(2)
+    report = run_checks(pl.read_parquet(rows))
+    paths = write_report(report, reports_dir(root, source), source)
+    typer.echo(
+        f"{report['result']}: {report['unexplained_findings']} unexplained findings, "
+        f"{len(report['stale_explanations'])} stale explanations -> {paths[1]}"
+    )
+    if report["result"] != "pass":
+        raise typer.Exit(1)
