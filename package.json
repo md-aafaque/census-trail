@@ -1,0 +1,23 @@
+{
+  "name": "pop-map",
+  "private": true,
+  "description": "Accuracy-first atlas of population through time.",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pipeline": "uv run --directory pipeline popmap",
+    "pipeline:check": "uv run --directory pipeline ruff check . && uv run --directory pipeline ruff format --check . && uv run --directory pipeline mypy && uv run --directory pipeline pytest"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0"
+  }
+}

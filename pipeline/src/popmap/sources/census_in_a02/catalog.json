@@ -1,0 +1,779 @@
+{
+  "source_id": "census-in-a02",
+  "title": "Census of India 2011, Table A-02: Decadal variation in population 1901-2011",
+  "publisher": "Office of the Registrar General & Census Commissioner, India",
+  "download_url_template": "https://censusindia.gov.in/nada/index.php/catalog/{catalog_id}/download/{resource_id}/{file}",
+  "entries": [
+    {
+      "code": "00",
+      "area": "India",
+      "stem": "00-india",
+      "catalog_id": 43333,
+      "title": "India - A-02: Decadal variation in population 1901-2011, India",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47001,
+          "file": "00 A 2-India.xls",
+          "archive_timestamp": "20250416013616"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47002,
+          "file": "00 A 2-India.pdf",
+          "archive_timestamp": "20260408141547"
+        }
+      ]
+    },
+    {
+      "code": "01",
+      "area": "Jammu and Kashmir",
+      "stem": "01-jammu-and-kashmir",
+      "catalog_id": 43334,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Jammu and Kashmir",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47003,
+          "file": "01 A-2 J  K.xlsx",
+          "archive_timestamp": "20261014115345"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47004,
+          "file": "01 A-2 J  K.pdf",
+          "archive_timestamp": "20260301002234"
+        }
+      ]
+    },
+    {
+      "code": "02",
+      "area": "Himachal Pradesh",
+      "stem": "02-himachal-pradesh",
+      "catalog_id": 43335,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Himachal Pradesh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47005,
+          "file": "02 A-2 Himanchal pradesh.xls",
+          "archive_timestamp": "20261012072416"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47006,
+          "file": "02 A-2 Himanchal pradesh.pdf",
+          "archive_timestamp": "20251206162408"
+        }
+      ]
+    },
+    {
+      "code": "03",
+      "area": "Punjab",
+      "stem": "03-punjab",
+      "catalog_id": 43336,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Punjab",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47007,
+          "file": "03 A-2 Punjab.xlsx",
+          "archive_timestamp": "20250402230302"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47008,
+          "file": "03 A-2 Punjab.pdf",
+          "archive_timestamp": "20260515013132"
+        }
+      ]
+    },
+    {
+      "code": "04",
+      "area": "Chandigarh",
+      "stem": "04-chandigarh",
+      "catalog_id": 43337,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Chandigarh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47009,
+          "file": "04 A-2 Chandigarh.xlsx",
+          "archive_timestamp": "20250417140612"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47010,
+          "file": "04 A-2 Chandigarh.pdf",
+          "archive_timestamp": "20251205145931"
+        }
+      ]
+    },
+    {
+      "code": "05",
+      "area": "Uttarakhand",
+      "stem": "05-uttarakhand",
+      "catalog_id": 43338,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Uttarakhand",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47011,
+          "file": "05 A-2 Uttarakhand.xlsx",
+          "archive_timestamp": "20250417182653"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47012,
+          "file": "05 A-2 Uttarakhand.pdf",
+          "archive_timestamp": "20261010152442"
+        }
+      ]
+    },
+    {
+      "code": "06",
+      "area": "Haryana",
+      "stem": "06-haryana",
+      "catalog_id": 43339,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Haryana",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47013,
+          "file": "06 A-2 Haryana.xls",
+          "archive_timestamp": "20250403003504"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47014,
+          "file": "06 A-2 Haryana.pdf",
+          "archive_timestamp": "20250418225557"
+        }
+      ]
+    },
+    {
+      "code": "07",
+      "area": "NCT of Delhi",
+      "stem": "07-nct-of-delhi",
+      "catalog_id": 43340,
+      "title": "India - A-02: Decadal variation in population 1901-2011, NCT of Delhi",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47015,
+          "file": "07A-2 NCT Delhi.xlsx",
+          "archive_timestamp": "20250403083334"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47016,
+          "file": "07A-2 NCT Delhi.pdf",
+          "archive_timestamp": "20261009105030"
+        }
+      ]
+    },
+    {
+      "code": "08",
+      "area": "Rajasthan",
+      "stem": "08-rajasthan",
+      "catalog_id": 43341,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Rajasthan",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47017,
+          "file": "08 A-2 Rajasthan.xlsx",
+          "archive_timestamp": "20241103095946"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47018,
+          "file": "08 A-2 Rajasthan.pdf",
+          "archive_timestamp": "20251128094903"
+        }
+      ]
+    },
+    {
+      "code": "09",
+      "area": "Uttar Pradesh",
+      "stem": "09-uttar-pradesh",
+      "catalog_id": 43342,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Uttar Pradesh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47019,
+          "file": "09 A-2Uttar Pradesh.xlsx",
+          "archive_timestamp": "20250417200510"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47020,
+          "file": "09 A-2Uttar Pradesh.pdf",
+          "archive_timestamp": "20250417221055"
+        }
+      ]
+    },
+    {
+      "code": "10",
+      "area": "Bihar",
+      "stem": "10-bihar",
+      "catalog_id": 43343,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Bihar",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47021,
+          "file": "10 A-2 Bihar.xls",
+          "archive_timestamp": "20250402203033"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47022,
+          "file": "10 A-2 Bihar.pdf",
+          "archive_timestamp": "20261014083914"
+        }
+      ]
+    },
+    {
+      "code": "11",
+      "area": "Sikkim",
+      "stem": "11-sikkim",
+      "catalog_id": 43344,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Sikkim",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47023,
+          "file": "11 A-2 Sikkim.xlsx",
+          "archive_timestamp": "20250418000642"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47024,
+          "file": "11 A-2 Sikkim.pdf",
+          "archive_timestamp": "20250418074451"
+        }
+      ]
+    },
+    {
+      "code": "12",
+      "area": "Arunachal Pradesh",
+      "stem": "12-arunachal-pradesh",
+      "catalog_id": 43345,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Arunachal Pradesh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47025,
+          "file": "12 A-2 Arunachal Pradesh.xlsx",
+          "archive_timestamp": "20261012000031"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47026,
+          "file": "12 A-2 Arunachal Pradesh.pdf",
+          "archive_timestamp": "20261009050546"
+        }
+      ]
+    },
+    {
+      "code": "13",
+      "area": "Nagaland",
+      "stem": "13-nagaland",
+      "catalog_id": 43346,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Nagaland",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47027,
+          "file": "13 A-2 Nagaland.xls",
+          "archive_timestamp": "20250417135652"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47028,
+          "file": "13 A-2 Nagaland.pdf",
+          "archive_timestamp": "20250413205659"
+        }
+      ]
+    },
+    {
+      "code": "14",
+      "area": "Manipur",
+      "stem": "14-manipur",
+      "catalog_id": 43347,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Manipur",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47029,
+          "file": "14 A-2 Manipur.xlsx",
+          "archive_timestamp": "20261009035408"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47030,
+          "file": "14 A-2 Manipur.pdf",
+          "archive_timestamp": "20260515013132"
+        }
+      ]
+    },
+    {
+      "code": "15",
+      "area": "Mizoram",
+      "stem": "15-mizoram",
+      "catalog_id": 43348,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Mizoram",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47031,
+          "file": "15 A-2 Mizoram.xls",
+          "archive_timestamp": "20250402212010"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47032,
+          "file": "15 A-2 Mizoram.pdf",
+          "archive_timestamp": "20250114072201"
+        }
+      ]
+    },
+    {
+      "code": "16",
+      "area": "Tripura",
+      "stem": "16-tripura",
+      "catalog_id": 43349,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Tripura",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47033,
+          "file": "16 A-2 Tirupura.xlsx",
+          "archive_timestamp": "20261011133121"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47034,
+          "file": "16 A-2 Tirupura.pdf",
+          "archive_timestamp": "20261012060646"
+        }
+      ]
+    },
+    {
+      "code": "17",
+      "area": "Meghalaya",
+      "stem": "17-meghalaya",
+      "catalog_id": 43350,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Meghalaya",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47035,
+          "file": "17 A-2 Meghalaya.xlsx",
+          "archive_timestamp": "20250417191315"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47036,
+          "file": "17 A-2 Meghalaya.pdf",
+          "archive_timestamp": "20261009224230"
+        }
+      ]
+    },
+    {
+      "code": "18",
+      "area": "Assam",
+      "stem": "18-assam",
+      "catalog_id": 43351,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Assam",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47037,
+          "file": "18 A-2 ASSAM.xlsx",
+          "archive_timestamp": "20250402115214"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47038,
+          "file": "18 A-2 ASSAM.pdf",
+          "archive_timestamp": "20250114054743"
+        }
+      ]
+    },
+    {
+      "code": "19",
+      "area": "West Bengal",
+      "stem": "19-west-bengal",
+      "catalog_id": 43352,
+      "title": "India - A-02: Decadal variation in population 1901-2011, West Bengal",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47039,
+          "file": "19 A-2 West Bengal.xlsx",
+          "archive_timestamp": "20250417143259"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47040,
+          "file": "19 A-2 West Bengal.pdf",
+          "archive_timestamp": "20261030124703"
+        }
+      ]
+    },
+    {
+      "code": "20",
+      "area": "Jharkhand",
+      "stem": "20-jharkhand",
+      "catalog_id": 43353,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Jharkhand",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47041,
+          "file": "20 A-2 Jharkhand.xlsx",
+          "archive_timestamp": "20250402213507"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47042,
+          "file": "20 A-2 Jharkhand.pdf",
+          "archive_timestamp": "20260225060340"
+        }
+      ]
+    },
+    {
+      "code": "21",
+      "area": "Odisha",
+      "stem": "21-odisha",
+      "catalog_id": 43354,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Odisha",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47043,
+          "file": "21 A-2 Odisha.xls",
+          "archive_timestamp": "20250418000315"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47044,
+          "file": "21 A-2 Odisha.pdf",
+          "archive_timestamp": "20261009102023"
+        }
+      ]
+    },
+    {
+      "code": "22",
+      "area": "Chhattisgarh",
+      "stem": "22-chhattisgarh",
+      "catalog_id": 43355,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Chhattisgarh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47045,
+          "file": "22 A-2 Chhattisgarh.xlsx",
+          "archive_timestamp": "20250419110248"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47046,
+          "file": "22 A-2 Chhattisgarh.pdf",
+          "archive_timestamp": "20260903062629"
+        }
+      ]
+    },
+    {
+      "code": "23",
+      "area": "Madhya Pradesh",
+      "stem": "23-madhya-pradesh",
+      "catalog_id": 43356,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Madhya Pradesh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47047,
+          "file": "23 A-2 Madhya Pradesh.xls",
+          "archive_timestamp": "20250417134823"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47048,
+          "file": "23 A-2 Madhya Pradesh.pdf",
+          "archive_timestamp": "20261014180829"
+        }
+      ]
+    },
+    {
+      "code": "24",
+      "area": "Gujarat",
+      "stem": "24-gujarat",
+      "catalog_id": 43357,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Gujarat",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47049,
+          "file": "24 A-2 Gujrat.xlsx",
+          "archive_timestamp": "20260515013132"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47050,
+          "file": "24 A-2 Gujrat.pdf",
+          "archive_timestamp": "20250402221625"
+        }
+      ]
+    },
+    {
+      "code": "25",
+      "area": "Daman & Diu",
+      "stem": "25-daman-and-diu",
+      "catalog_id": 43358,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Daman & Diu",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47051,
+          "file": "25 A-2 Daman  Diu.xlsx",
+          "archive_timestamp": "20250417142505"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47052,
+          "file": "25 A-2 Daman  Diu.pdf",
+          "archive_timestamp": "20250421050532"
+        }
+      ]
+    },
+    {
+      "code": "26",
+      "area": "Dadra & Nagar Haveli",
+      "stem": "26-dadra-and-nagar-haveli",
+      "catalog_id": 43359,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Dadra & Nagar Haveli",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47053,
+          "file": "26 A-2 Dadra and Nagara haveli.xlsx",
+          "archive_timestamp": "20250402115156"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47054,
+          "file": "26 A-2 Dadra and Nagara haveli.pdf",
+          "archive_timestamp": "20260303144020"
+        }
+      ]
+    },
+    {
+      "code": "27",
+      "area": "Maharashtra",
+      "stem": "27-maharashtra",
+      "catalog_id": 43360,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Maharashtra",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47055,
+          "file": "27 A-2 Maharastra.xls",
+          "archive_timestamp": "20260515013132"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47056,
+          "file": "27 A-2 Maharastra.pdf",
+          "archive_timestamp": "20250402132837"
+        }
+      ]
+    },
+    {
+      "code": "28",
+      "area": "Andhra Pradesh",
+      "stem": "28-andhra-pradesh",
+      "catalog_id": 43361,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Andhra Pradesh",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47057,
+          "file": "28 A-2 Andhra Pradesh.xlsx",
+          "archive_timestamp": "20250417134609"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47058,
+          "file": "28 A-2 Andhra Pradesh.pdf",
+          "archive_timestamp": "20251128094855"
+        }
+      ]
+    },
+    {
+      "code": "29",
+      "area": "Karnataka",
+      "stem": "29-karnataka",
+      "catalog_id": 43362,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Karnataka",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47059,
+          "file": "29 A-2 Karnataka.xlsx",
+          "archive_timestamp": "20250417184436"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47060,
+          "file": "29 A-2 Karnataka.pdf",
+          "archive_timestamp": "20250417135753"
+        }
+      ]
+    },
+    {
+      "code": "30",
+      "area": "Goa",
+      "stem": "30-goa",
+      "catalog_id": 43363,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Goa",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47061,
+          "file": "30 A-2 Goa.xls",
+          "archive_timestamp": "20250418005454"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47062,
+          "file": "30 A-2 Goa.pdf",
+          "archive_timestamp": "20250413151306"
+        }
+      ]
+    },
+    {
+      "code": "31",
+      "area": "Lakshadweep",
+      "stem": "31-lakshadweep",
+      "catalog_id": 43364,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Lakshadweep",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47063,
+          "file": "31 A-2 Lakshadweep.xlsx",
+          "archive_timestamp": "20260311020840"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47064,
+          "file": "31 A-2 Lakshadweep.pdf",
+          "archive_timestamp": "20260515013132"
+        }
+      ]
+    },
+    {
+      "code": "32",
+      "area": "Kerala",
+      "stem": "32-kerala",
+      "catalog_id": 43365,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Kerala",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47065,
+          "file": "32 A-2 Kerla Final.xlsx",
+          "archive_timestamp": "20261102073024"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47066,
+          "file": "32 A-2 Kerla Final.pdf",
+          "archive_timestamp": "20250419021332"
+        }
+      ]
+    },
+    {
+      "code": "33",
+      "area": "Tamil Nadu",
+      "stem": "33-tamil-nadu",
+      "catalog_id": 43366,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Tamil Nadu",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47067,
+          "file": "33 A-2 Tamil Nadu.xls",
+          "archive_timestamp": "20250415195220"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47068,
+          "file": "33 A-2 Tamil Nadu.pdf",
+          "archive_timestamp": "20250221150114"
+        }
+      ]
+    },
+    {
+      "code": "34",
+      "area": "Puducherry",
+      "stem": "34-puducherry",
+      "catalog_id": 43367,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Puducherry",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47069,
+          "file": "34 A-2 PUDUCHERRY.xlsx",
+          "archive_timestamp": "20241103095904"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47070,
+          "file": "34 A-2 PUDUCHERRY.pdf",
+          "archive_timestamp": "20251128094847"
+        }
+      ]
+    },
+    {
+      "code": "35",
+      "area": "Andaman and Nicobar Islands",
+      "stem": "35-andaman-and-nicobar-islands",
+      "catalog_id": 43368,
+      "title": "India - A-02: Decadal variation in population 1901-2011, Andaman and Nicobar Islands",
+      "files": [
+        {
+          "kind": "spreadsheet",
+          "resource_id": 47071,
+          "file": "35 A-2 Andaman  Nicobar Islands.xlsx",
+          "archive_timestamp": "20250417135830"
+        },
+        {
+          "kind": "pdf",
+          "resource_id": 47072,
+          "file": "35 A-2 Andaman  Nicobar Islands.pdf",
+          "archive_timestamp": "20250417213811"
+        }
+      ]
+    },
+    {
+      "code": "notes",
+      "area": "India",
+      "stem": "a02-notes",
+      "catalog_id": 11317,
+      "title": null,
+      "files": [
+        {
+          "kind": "pdf",
+          "resource_id": 14429,
+          "file": "07_A2-Notes.pdf",
+          "archive_timestamp": "20250402211747"
+        }
+      ]
+    }
+  ]
+}

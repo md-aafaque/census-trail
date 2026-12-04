@@ -1,0 +1,17 @@
+# Normalise line endings to LF in the repository on every OS.
+* text=auto eol=lf
+
+# Binary formats
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.xls binary
+*.xlsx binary
+*.pdf binary
+*.parquet binary
+*.pmtiles binary
+*.zip binary

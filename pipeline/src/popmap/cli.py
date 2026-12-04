@@ -1,0 +1,81 @@
+"""Command-line entry point: `popmap <command>`."""
+
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from popmap import __version__
+from popmap.config import DATA_ENV_VAR, ConfigError, raw_dir, resolve_data_root
+from popmap.fetch import IntegrityError, fetch_files
+from popmap.http import make_client
+from popmap.sources import census_in_a02
+
+app = typer.Typer(no_args_is_help=True, add_completion=False, help="pop-map data pipeline.")
+
+
+class FileKind(StrEnum):
+    spreadsheet = "spreadsheet"
+    pdf = "pdf"
+
+
+DataDir = Annotated[
+    Path | None,
+    typer.Option("--data-dir", envvar=DATA_ENV_VAR, help="Data root (default: $POP_MAP_DATA)."),
+]
+
+
+@app.callback()
+def main() -> None:
+    """pop-map data pipeline: fetch, extract, validate and publish."""
+
+
+@app.command()
+def version() -> None:
+    """Print the pipeline version."""
+    typer.echo(__version__)
+
+
+@app.command()
+def fetch(
+    source: Annotated[str, typer.Argument(help="Source ID, e.g. census-in-a02.")],
+    data_dir: DataDir = None,
+    only: Annotated[
+        list[str] | None, typer.Option("--only", help="Entry code to fetch (repeatable).")
+    ] = None,
+    kind: Annotated[
+        list[FileKind] | None,
+        typer.Option("--kind", help="File kind to fetch (repeatable). Default: all."),
+    ] = None,
+) -> None:
+    """Download a source's files into raw/<source-id>/ and record them in its manifest."""
+    if source != census_in_a02.SOURCE_ID:
+        typer.echo(f"error: unknown source {source!r}", err=True)
+        raise typer.Exit(2)
+    try:
+        root = resolve_data_root(data_dir)
+    except ConfigError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+
+    kinds = None if kind is None else {item.value for item in kind}
+    specs = census_in_a02.file_specs(census_in_a02.load_catalog(), codes=only, kinds=kinds)
+    if not specs:
+        typer.echo("error: nothing matches --only/--kind", err=True)
+        raise typer.Exit(2)
+
+    folder = raw_dir(root, source)
+    try:
+        with make_client() as client:
+            outcomes = fetch_files(specs, folder, source, client)
+    except IntegrityError as exc:
+        typer.echo(f"integrity error: {exc}", err=True)
+        raise typer.Exit(3) from exc
+
+    for outcome in outcomes:
+        typer.echo(f"{outcome.status:<10} {outcome.key:<18} {outcome.detail}")
+    missing = [outcome for outcome in outcomes if outcome.status == "missing"]
+    typer.echo(f"{len(outcomes) - len(missing)}/{len(outcomes)} files present in {folder}")
+    if missing:
+        raise typer.Exit(1)

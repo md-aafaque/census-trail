@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+
+# Packages whose install scripts pnpm must not run. Both ship prebuilt binaries.
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

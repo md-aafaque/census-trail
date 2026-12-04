@@ -1,0 +1,34 @@
+# ── Private: never commit (project docs live outside this repo) ──
+CLAUDE.md
+.claude/
+docs-private/
+
+# ── Node / web ──
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# ── Python / pipeline ──
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ── Data: lives in $POP_MAP_DATA, never in git ──
+/data/
+
+# ── Environment & OS ──
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+desktop.ini
