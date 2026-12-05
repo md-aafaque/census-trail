@@ -19,3 +19,15 @@ def test_sniff_rejects_html_and_other_zips() -> None:
         archive.writestr("readme.txt", "not a workbook")
     assert sniff(buffer.getvalue()) is None
     assert sniff(b"PK\x03\x04 truncated") is None
+
+
+def test_sniff_recognises_boundary_formats() -> None:
+    shape = bytes.fromhex("0000270A") + bytes(96)
+    assert sniff(shape) == "esri-shape"
+    dbf = bytes([0x03]) + bytes(7) + (33).to_bytes(2, "little") + bytes(22) + bytes([0x0D])
+    assert sniff(dbf) == "dbf"
+    assert sniff(b'{"type": "FeatureCollection", "features": []}') == "json"
+    assert sniff(b'<?xml version="1.0"?><metadata/>') == "xml"
+    assert sniff(b'GEOGCS["GCS_WGS_1984"]') == "text"
+    assert sniff(b"{not json") is None
+    assert sniff(bytes.fromhex("0000270A")) is None  # too short for a shape header

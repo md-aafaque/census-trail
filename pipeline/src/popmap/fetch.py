@@ -51,6 +51,7 @@ class FileSpec:
     local_stem: str
     expected_formats: frozenset[FileFormat]
     archive_timestamp: str | None  # a known capture of official_url; None if there is none
+    local_name: str | None = None  # exact file name; default: local_stem + detected format
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,8 @@ def _verify_recorded(folder: Path, record: RawFile) -> None:
 
 
 def _untracked(folder: Path, spec: FileSpec) -> list[Path]:
+    if spec.local_name is not None:
+        return [folder / spec.local_name] if (folder / spec.local_name).exists() else []
     candidates = (folder / f"{spec.local_stem}.{ext}" for ext in sorted(spec.expected_formats))
     return [path for path in candidates if path.exists()]
 
@@ -204,7 +207,7 @@ def fetch_files(
             outcomes.append(Outcome(spec.key, "missing", failure))
             continue
 
-        name = f"{spec.local_stem}.{got.file_format}"
+        name = spec.local_name or f"{spec.local_stem}.{got.file_format}"
         _write_immutable(folder / name, got.data)
         record = RawFile(
             key=spec.key,

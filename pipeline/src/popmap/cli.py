@@ -18,7 +18,7 @@ from popmap.config import (
 )
 from popmap.fetch import IntegrityError, fetch_files
 from popmap.http import make_client
-from popmap.sources import census_in_a02
+from popmap.sources import census_in_a02, datameet_in_maps
 from popmap.sources.census_in_a02.report import write_report
 from popmap.sources.census_in_a02.stage import StageError, stage
 from popmap.sources.census_in_a02.validate import validate as run_checks
@@ -61,7 +61,7 @@ def fetch(
     ] = None,
 ) -> None:
     """Download a source's files into raw/<source-id>/ and record them in its manifest."""
-    if source != census_in_a02.SOURCE_ID:
+    if source not in (census_in_a02.SOURCE_ID, datameet_in_maps.SOURCE_ID):
         typer.echo(f"error: unknown source {source!r}", err=True)
         raise typer.Exit(2)
     try:
@@ -71,7 +71,10 @@ def fetch(
         raise typer.Exit(2) from exc
 
     kinds = None if kind is None else {item.value for item in kind}
-    specs = census_in_a02.file_specs(census_in_a02.load_catalog(), codes=only, kinds=kinds)
+    if source == datameet_in_maps.SOURCE_ID:
+        specs = datameet_in_maps.file_specs(codes=only)
+    else:
+        specs = census_in_a02.file_specs(census_in_a02.load_catalog(), codes=only, kinds=kinds)
     if not specs:
         typer.echo("error: nothing matches --only/--kind", err=True)
         raise typer.Exit(2)
@@ -85,7 +88,7 @@ def fetch(
         raise typer.Exit(3) from exc
 
     for outcome in outcomes:
-        typer.echo(f"{outcome.status:<10} {outcome.key:<18} {outcome.detail}")
+        typer.echo(f"{outcome.status:<10} {outcome.key:<28} {outcome.detail}")
     missing = [outcome for outcome in outcomes if outcome.status == "missing"]
     typer.echo(f"{len(outcomes) - len(missing)}/{len(outcomes)} files present in {folder}")
     if missing:
