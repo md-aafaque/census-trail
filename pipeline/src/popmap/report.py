@@ -9,7 +9,7 @@ from typing import Any
 from popmap import __version__
 
 
-def _git_version() -> str:
+def git_version() -> str:
     """Commit of the running code; ends in '-dirty' if the working tree has changes."""
     try:
         completed = subprocess.run(
@@ -73,7 +73,7 @@ def write_report(
         "source_id": source_id,
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "popmap_version": __version__,
-        "git_commit": _git_version(),
+        "git_commit": git_version(),
         "staged_sha256": staged_sha256,
     }
     folder.mkdir(parents=True, exist_ok=True)

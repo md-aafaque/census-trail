@@ -49,7 +49,7 @@ class Explanation:
     reason: str
 
 
-Check = Callable[[pl.DataFrame], CheckResult]
+type Check = Callable[[pl.DataFrame], CheckResult]
 
 
 def load_explanations(package: str) -> dict[Key, Explanation]:
@@ -65,13 +65,16 @@ def load_explanations(package: str) -> dict[Key, Explanation]:
     return table
 
 
-def run_checks(
-    df: pl.DataFrame, checks: Sequence[Check], explanations: dict[Key, Explanation]
+def run_checks[T](
+    subject: T,
+    checks: Sequence[Callable[[T], CheckResult]],
+    explanations: dict[Key, Explanation],
 ) -> dict[str, Any]:
+    """Run checks on a subject (a staged table or a built dataset) and match explanations."""
     used: set[Key] = set()
     results = []
     for check in checks:
-        result = check(df)
+        result = check(subject)
         matched = []
         for item in result.findings:
             key = (item.check, item.file, item.area, item.measure, item.year)

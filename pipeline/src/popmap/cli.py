@@ -17,6 +17,8 @@ from popmap.config import (
     resolve_data_root,
     staged_dir,
 )
+from popmap.datasets import india_population
+from popmap.datasets.india_population.publish import run as derive_india_population
 from popmap.fetch import FileSpec, IntegrityError, fetch_files
 from popmap.hashing import sha256_file
 from popmap.http import make_client
@@ -166,3 +168,26 @@ def validate(source: SourceArg, data_dir: DataDir = None) -> None:
     )
     if report["result"] != "pass":
         raise typer.Exit(1)
+
+
+@app.command()
+def derive(
+    dataset: Annotated[str, typer.Argument(help="Dataset ID: india-population.")],
+    data_dir: DataDir = None,
+) -> None:
+    """Build a dataset from staged sources, check it, and publish it if the checks pass."""
+    if dataset != india_population.DATASET_ID:
+        raise _fail(f"unknown dataset {dataset!r}; available: {india_population.DATASET_ID}")
+    root = _data_root(data_dir)
+    try:
+        report, md_path, published = derive_india_population(root)
+    except StageError as exc:
+        raise _fail(str(exc), 3) from exc
+    typer.echo(
+        f"{report['result']}: {report['unexplained_findings']} unexplained findings, "
+        f"{len(report['stale_explanations'])} stale explanations -> {md_path}"
+    )
+    if published is None:
+        typer.echo("not published: fix the findings first", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"published -> {published}")
