@@ -17,7 +17,8 @@ from popmap.config import (
     resolve_data_root,
     staged_dir,
 )
-from popmap.datasets import india_population
+from popmap.datasets import india_boundaries, india_population
+from popmap.datasets.india_boundaries.publish import run as derive_india_boundaries
 from popmap.datasets.india_population.publish import run as derive_india_population
 from popmap.fetch import FileSpec, IntegrityError, fetch_files
 from popmap.hashing import sha256_file
@@ -172,15 +173,22 @@ def validate(source: SourceArg, data_dir: DataDir = None) -> None:
 
 @app.command()
 def derive(
-    dataset: Annotated[str, typer.Argument(help="Dataset ID: india-population.")],
+    dataset: Annotated[
+        str, typer.Argument(help="Dataset ID: india-population or india-boundaries-c2011.")
+    ],
     data_dir: DataDir = None,
 ) -> None:
     """Build a dataset from staged sources, check it, and publish it if the checks pass."""
-    if dataset != india_population.DATASET_ID:
-        raise _fail(f"unknown dataset {dataset!r}; available: {india_population.DATASET_ID}")
+    builders = {
+        india_population.DATASET_ID: derive_india_population,
+        india_boundaries.DATASET_ID: derive_india_boundaries,
+    }
+    builder = builders.get(dataset)
+    if builder is None:
+        raise _fail(f"unknown dataset {dataset!r}; available: {', '.join(builders)}")
     root = _data_root(data_dir)
     try:
-        report, md_path, published = derive_india_population(root)
+        report, md_path, published = builder(root)
     except StageError as exc:
         raise _fail(str(exc), 3) from exc
     typer.echo(

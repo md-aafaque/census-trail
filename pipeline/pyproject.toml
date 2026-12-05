@@ -8,6 +8,7 @@ dependencies = [
     "geopandas>=1.2.1",
     "httpx>=0.29.0",
     "polars>=2.2.0",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pyogrio>=0.13.0",
     "python-calamine>=0.10.0",
@@ -56,6 +57,9 @@ addopts = ["-ra", "--strict-markers", "--strict-config"]
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
+    "pandas-stubs>=3.1.2.261202",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-geopandas>=1.2.0.20261204",
+    "types-shapely>=2.2.0.20261204",
 ]
