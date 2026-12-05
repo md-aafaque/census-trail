@@ -36,3 +36,18 @@ def test_kind_is_rejected_for_sources_without_kinds(tmp_path: Path) -> None:
     )
     assert result.exit_code == 2
     assert "--kind does not apply" in result.output
+
+
+def test_only_is_rejected_for_a_single_file_source(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app, ["fetch", "census-in-a01", "--data-dir", str(tmp_path), "--only", "18"]
+    )
+    assert result.exit_code == 2
+    assert "--only does not apply" in result.output
+
+
+def test_extract_and_validate_list_the_sources_they_support(tmp_path: Path) -> None:
+    for command in ("extract", "validate"):
+        result = runner.invoke(app, [command, "datameet-in-maps", "--data-dir", str(tmp_path)])
+        assert result.exit_code == 2
+        assert "census-in-a02" in result.output and "census-in-a01" in result.output

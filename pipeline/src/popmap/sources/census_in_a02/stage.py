@@ -7,7 +7,6 @@ Outputs (in staged/census-in-a02/):
 - summary.json: input checksums and row counts, so a staged build can be traced to its inputs.
 """
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +18,7 @@ from popmap.hashing import sha256_file
 from popmap.manifest import load_manifest
 from popmap.sources.census_in_a02.catalog import SOURCE_ID
 from popmap.sources.census_in_a02.extract import A02Row, ExtractError, Parsed, extract_sheet
+from popmap.staging import StageError, write_json, write_parquet
 
 DECADAL_ROUNDS = frozenset(range(1901, 2012, 10))
 # Territories whose early censuses were not held in India's decadal rounds. India's totals
@@ -59,10 +59,6 @@ for _measure in MEASURES:
     SCHEMA[f"{_measure}_raw"] = pl.String
 
 
-class StageError(RuntimeError):
-    """The raw inputs are missing, changed or cannot be extracted."""
-
-
 def census_round(state_code: str, year: int) -> int:
     """The national decadal round a census year belongs to (see OFF_ROUND_YEARS)."""
     if year in DECADAL_ROUNDS:
@@ -97,13 +93,6 @@ def _record(row: A02Row, file_key: str, sha256: str, sheet: str) -> dict[str, ob
         out[f"{measure}_marker"] = parsed.marker
         out[f"{measure}_raw"] = parsed.raw
     return out
-
-
-def _write_json(path: Path, payload: object) -> None:
-    temporary = path.with_name(f"{path.name}.tmp")
-    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    temporary.write_text(text, encoding="utf-8", newline="\n")
-    temporary.replace(path)
 
 
 def stage(raw_folder: Path, staged_folder: Path) -> dict[str, object]:
@@ -143,10 +132,8 @@ def stage(raw_folder: Path, staged_folder: Path) -> dict[str, object]:
         ["file_key", "state_code", "district_code", "year"]
     )
     staged_folder.mkdir(parents=True, exist_ok=True)
-    temporary = staged_folder / "rows.parquet.tmp"
-    frame.write_parquet(temporary)
-    temporary.replace(staged_folder / "rows.parquet")
-    _write_json(staged_folder / "notes.json", notes)
+    write_parquet(frame, staged_folder / "rows.parquet")
+    write_json(staged_folder / "notes.json", notes)
     summary: dict[str, object] = {
         "source_id": SOURCE_ID,
         "popmap_version": __version__,
@@ -156,5 +143,5 @@ def stage(raw_folder: Path, staged_folder: Path) -> dict[str, object]:
         "areas": frame.select("state_code", "district_code").unique().height,
         "warnings": warning_count,
     }
-    _write_json(staged_folder / "summary.json", summary)
+    write_json(staged_folder / "summary.json", summary)
     return summary

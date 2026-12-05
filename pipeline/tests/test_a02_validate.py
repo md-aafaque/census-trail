@@ -6,13 +6,13 @@ import polars as pl
 
 from popmap.sources.census_in_a02.stage import SCHEMA
 from popmap.sources.census_in_a02.validate import (
-    Explanation,
     check_coverage,
     check_districts_sum_to_state,
     check_growth,
     check_sex_sum,
     validate,
 )
+from popmap.validation import Explanation
 
 
 def row(file: str, district: str, year: int, persons: int | None, **extra: Any) -> dict[str, Any]:

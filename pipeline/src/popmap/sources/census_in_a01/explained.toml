@@ -1,0 +1,140 @@
+# Documented reasons for every census-in-a01 comparison that does not match exactly.
+# A finding passes only if an entry has the same check, file, area, measure, year and
+# difference. Sources: the notes printed under Table A-1 (official file, archived capture
+# 2022-03-09, retrieved 2026-12-05) or exact arithmetic on the table's own figures.
+
+[[explained]]
+check = "V-ARITH-2"
+file = "a01/spreadsheet"
+area = "00/000"
+measure = "area_km2"
+diffs = { 2011 = 83743.0 }
+reason = "India's rural and urban areas exclude Arunachal Pradesh (note '$': rural and urban area not available). 83,743 km² is Arunachal Pradesh's total area in this table."
+
+[[explained]]
+check = "V-AGG-1"
+file = "a01/spreadsheet"
+area = "01/000"
+measure = "area_km2/total"
+diffs = { 2011 = 120849.0 }
+reason = "Jammu & Kashmir's state area includes the area under unlawful occupation of Pakistan and China, which its districts do not (note '&'): 78,114 + 5,180 + 37,555 = 120,849 km²."
+
+[[explained]]
+check = "V-AGG-1"
+file = "a01/spreadsheet"
+area = "01/000"
+measure = "area_km2/rural"
+diffs = { 2011 = 120849.0 }
+reason = "As for the total (note '&'): the 120,849 km² under occupation is counted in J&K's rural area but not in any district."
+
+[[explained]]
+check = "V-AGG-1"
+file = "a01/spreadsheet"
+area = "07/000"
+measure = "area_km2/rural"
+diffs = { 2011 = -42.5 }
+reason = "NCT of Delhi: the state's rural area is 42.5 km² smaller, and its urban area 42.5 km² larger, than the sums over its districts. The totals agree. No note explains it; kept as published (KI-020)."
+
+[[explained]]
+check = "V-AGG-1"
+file = "a01/spreadsheet"
+area = "07/000"
+measure = "area_km2/urban"
+diffs = { 2011 = 42.5 }
+reason = "NCT of Delhi: mirror of the rural difference; the total area agrees with the districts (KI-020)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "00/000"
+measure = "density/total"
+diffs = { 2011 = 13.6756 }
+reason = "Note 4: India's density excludes the 120,849 km² under occupation: 1,210,854,977 / (3,287,469 - 120,849) = 382.38, published as 382."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "00/000"
+measure = "density/rural"
+diffs = { 2011 = 10.1766 }
+reason = "Note 4 and 4(ii): excludes the occupied area and Arunachal Pradesh's rural population: (833,748,852 - 1,066,358) / (3,101,473.97 - 120,849) = 279.37, published as 279."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "00/000"
+measure = "density/urban"
+diffs = { 2011 = -3.0062 }
+reason = "Note 4(ii): excludes Arunachal Pradesh's urban population, whose urban area is not available: (377,106,125 - 317,369) / 102,252.03 = 3,684.90, published as 3,685."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "01/000"
+measure = "density/total"
+diffs = { 2011 = 67.5676 }
+reason = "Note 4: J&K's density excludes the occupied area: 12,541,302 / (222,236 - 120,849) = 123.70, published as 124."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "01/000"
+measure = "density/rural"
+diffs = { 2011 = 49.7852 }
+reason = "Note 4: 9,108,060 / (220,990.1 - 120,849) = 90.95, published as 91."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "01/000"
+measure = "density/urban"
+diffs = { 2011 = -0.6321 }
+reason = "J&K urban: 3,433,242 / 1,245.9 = 2,755.63, published as 2,755 where rounding gives 2,756. No note explains it; kept as published (KI-020)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "20/350"
+measure = "density/rural"
+diffs = { 2011 = -0.0067 }
+reason = "Deoghar: the published densities imply a rural/urban split of 2,345.29 / 131.71 km² against the table's 2,345.26 / 131.74; the total (2,477) is the same. A 0.03 km² reallocation (KI-020)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "20/350"
+measure = "density/urban"
+diffs = { 2011 = 0.4467 }
+reason = "Deoghar: see the rural entry; the urban density implies 131.71 km² against the table's 131.74 (KI-020)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "20/364"
+measure = "density/urban"
+diffs = { 2011 = -0.1593 }
+reason = "Ranchi: the urban density implies 280.99 km² against the table's 280.98; the total (5,097) is the same. A 0.01 km² reallocation (KI-020)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "27/514"
+measure = "density/total"
+diffs = { 2011 = 0.2226 }
+reason = "Jalna (note '###'): the total density uses the note's revised area 7,687.39 km², while the table's area column shows 7,694.11 (KI-019)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "27/515"
+measure = "density/total"
+diffs = { 2011 = -0.2422 }
+reason = "Aurangabad (note '###'): the total density uses the note's revised area 10,137.61 km², while the table's area column shows 10,130.89 (KI-019)."
+
+[[explained]]
+check = "V-DENSITY-1"
+file = "a01/spreadsheet"
+area = "27/515"
+measure = "density/rural"
+diffs = { 2011 = -0.1449 }
+reason = "Aurangabad (note '###'): the rural density uses the note's revised rural area 9,828.26 km², while the table shows 9,821.54 (KI-019)."

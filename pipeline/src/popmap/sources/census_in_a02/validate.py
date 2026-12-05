@@ -7,64 +7,25 @@ exact difference. Explanations that no longer match anything are reported too, s
 list cannot go stale.
 """
 
-import tomllib
-from dataclasses import asdict, dataclass, field
-from importlib import resources
 from typing import Any
 
 import polars as pl
 
 from popmap.sources.census_in_a02.stage import DECADAL_ROUNDS
+from popmap.validation import (
+    CheckResult,
+    Explanation,
+    Finding,
+    Key,
+    load_explanations,
+    run_checks,
+)
 
+PACKAGE = "popmap.sources.census_in_a02"
 INDIA_FILE = "00/spreadsheet"
 SEX_MEASURES = ("persons", "males", "females")
 EXPECTED_DISTRICTS = 640  # Census 2011 districts; A-02 state files list exactly this many
 PCT_TOLERANCE = 0.011  # published percentages are rounded to 2 decimals
-
-Key = tuple[str, str, str, str, int]  # check, file, area, measure, year
-
-
-@dataclass(frozen=True)
-class Finding:
-    check: str
-    file: str
-    area: str  # "<state code>/<district code>"
-    measure: str
-    year: int
-    diff: float
-    detail: str
-    explained_by: str | None = None
-
-
-@dataclass
-class CheckResult:
-    check: str
-    title: str
-    compared: int = 0
-    findings: list[Finding] = field(default_factory=list)
-    not_evaluable: list[str] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)  # consistent, but worth knowing
-
-    @property
-    def unexplained(self) -> list[Finding]:
-        return [item for item in self.findings if item.explained_by is None]
-
-
-@dataclass(frozen=True)
-class Explanation:
-    diff: float
-    reason: str
-
-
-def load_explanations() -> dict[Key, Explanation]:
-    package = resources.files("popmap.sources.census_in_a02")
-    data = tomllib.loads(package.joinpath("explained.toml").read_text("utf-8"))
-    table: dict[Key, Explanation] = {}
-    for entry in data["explained"]:
-        for year, diff in entry["diffs"].items():
-            key = (entry["check"], entry["file"], entry["area"], entry["measure"], int(year))
-            table[key] = Explanation(float(diff), entry["reason"])
-    return table
 
 
 def _area(row: dict[str, object]) -> str:
@@ -371,36 +332,5 @@ CHECKS = (
 def validate(
     df: pl.DataFrame, explanations: dict[Key, Explanation] | None = None
 ) -> dict[str, Any]:
-    explanations = load_explanations() if explanations is None else explanations
-    used: set[Key] = set()
-    results = []
-    for check in CHECKS:
-        result = check(df)
-        matched = []
-        for item in result.findings:
-            key = (item.check, item.file, item.area, item.measure, item.year)
-            known = explanations.get(key)
-            if known is not None and known.diff == item.diff:
-                used.add(key)
-                item = Finding(**{**asdict(item), "explained_by": known.reason})
-            matched.append(item)
-        result.findings = matched
-        results.append(result)
-    stale = [list(key) for key in explanations if key not in used]
-    unexplained = sum(len(result.unexplained) for result in results)
-    return {
-        "result": "pass" if unexplained == 0 and not stale else "fail",
-        "unexplained_findings": unexplained,
-        "stale_explanations": stale,
-        "checks": [
-            {
-                "check": result.check,
-                "title": result.title,
-                "compared": result.compared,
-                "findings": [asdict(item) for item in result.findings],
-                "not_evaluable": result.not_evaluable,
-                "notes": result.notes,
-            }
-            for result in results
-        ],
-    }
+    known = load_explanations(PACKAGE) if explanations is None else explanations
+    return run_checks(df, CHECKS, known)

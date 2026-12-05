@@ -21,6 +21,7 @@ uv run popmap fetch census-in-a02 --kind spreadsheet
 uv run popmap extract census-in-a02            # -> staged/census-in-a02/
 uv run popmap validate census-in-a02           # -> reports/census-in-a02/validation.{json,md}
 
+uv run popmap fetch census-in-a01              # 2011 areas (Table A-1), then extract + validate
 uv run popmap fetch datameet-in-maps           # boundary candidates, pinned to one commit
 uv run popmap fetch datameet-in-maps --only districts-2011
 ```
@@ -28,6 +29,7 @@ uv run popmap fetch datameet-in-maps --only districts-2011
 | Source                | What                                                               | Stages                    |
 | --------------------- | ------------------------------------------------------------------ | ------------------------- |
 | `census-in-a02`       | Census of India 2011, Table A-02: population 1901–2011, 2011 areas | fetch, extract, validate  |
+| `census-in-a01`       | Census of India 2011, Table A-1: households, population and area   | fetch, extract, validate  |
 | `datameet-in-maps`    | DataMeet India maps: 2011 districts, India outline, disputed areas | fetch                     |
 
 `fetch` tries the official host first. If it cannot be reached it falls back to a
@@ -42,10 +44,11 @@ keeps its status (`value`, `not-available`, `not-applicable`), any footnote mark
 cell text and the file, sheet and row it came from. The parser fails on any layout it does
 not recognise.
 
-`validate` runs the checks (sex sums, district and state totals, duplicate figures,
-published growth, coverage). A mismatch passes only if
-`src/popmap/sources/census_in_a02/explained.toml` documents that exact difference with its
-reason, usually a note printed under the source table. The report records the code
+`validate` runs the checks (sex sums, rural + urban, district and state totals, duplicate
+figures, published growth and density, coverage, and agreement between sources). A mismatch
+passes only if the source's `explained.toml` documents that exact difference with its reason,
+usually a note printed under the source table. Validating `census-in-a01` also compares its
+2011 population with `census-in-a02`, so extract that first. The report records the code
 version (marked `-dirty` if there are uncommitted changes) and the SHA-256 of the staged
 table it checked.
 
