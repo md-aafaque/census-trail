@@ -7,6 +7,7 @@ import polars as pl
 from popmap.sources.census_in_a02.stage import SCHEMA
 from popmap.sources.census_in_a02.validate import (
     Explanation,
+    check_coverage,
     check_districts_sum_to_state,
     check_growth,
     check_sex_sum,
@@ -116,3 +117,51 @@ def test_growth_compares_absolute_and_rounded_percentage() -> None:
     assert [(item.measure, item.year, item.diff) for item in findings] == [
         ("variation_abs", 1921, -5)
     ]
+
+
+def growth_row(
+    year: int, persons: int | None, abs_: int | None, pct: float | None
+) -> dict[str, Any]:
+    extra: dict[str, Any] = {}
+    if abs_ is not None:
+        extra.update(variation_abs=abs_, variation_abs_status="value")
+    if pct is not None:
+        extra.update(variation_pct=pct, variation_pct_status="value")
+    return row(F, "001", year, persons, **extra)
+
+
+def test_growth_across_a_missing_census_uses_the_last_available_base() -> None:
+    df = frame(
+        growth_row(1971, 1000, None, None),
+        row(F, "001", 1981, None),  # no census
+        growth_row(1991, 1500, 500, 50.0),  # measured from 1971, as A-02 does for Assam
+    )
+    result = check_growth(df)
+    assert result.findings == []
+    assert len(result.notes) == 1 and "from 1971" in result.notes[0]
+
+
+def test_growth_catches_a_swapped_digit_but_accepts_a_percentage_from_the_counts() -> None:
+    df = frame(
+        growth_row(1971, 404961, None, None),
+        row(F, "001", 1981, None),
+        growth_row(1991, 618653, 231692, 52.77),  # true change 213,692 (Darrang 1991)
+    )
+    findings = check_growth(df).findings
+    assert [(f.measure, f.year, f.diff) for f in findings] == [("variation_abs", 1991, 18000)]
+
+
+def test_growth_flags_a_variation_with_no_earlier_count() -> None:
+    df = frame(row(F, "001", 1951, None), growth_row(1961, 100, 10, 10.0))
+    findings = check_growth(df).findings
+    assert [(f.measure, f.detail) for f in findings] == [
+        ("variation_abs", "variation published but no earlier count to measure from")
+    ]
+
+
+def test_coverage_requires_district_codes_001_to_640_once_each() -> None:
+    rows = [row(F, f"{n:03d}", 2011, 10) for n in range(1, 640)]
+    rows.append(row("98/spreadsheet", "001", 2011, 10))  # 001 again in another file; 640 missing
+    df = frame(*rows)
+    (finding,) = [f for f in check_coverage(df).findings if f.measure == "districts"]
+    assert "missing ['640']" in finding.detail and "repeated ['001']" in finding.detail

@@ -20,7 +20,15 @@ uv run popmap fetch census-in-a02 --only 18    # one state (Census 2011 code)
 uv run popmap fetch census-in-a02 --kind spreadsheet
 uv run popmap extract census-in-a02            # -> staged/census-in-a02/
 uv run popmap validate census-in-a02           # -> reports/census-in-a02/validation.{json,md}
+
+uv run popmap fetch datameet-in-maps           # boundary candidates, pinned to one commit
+uv run popmap fetch datameet-in-maps --only districts-2011
 ```
+
+| Source                | What                                                               | Stages                    |
+| --------------------- | ------------------------------------------------------------------ | ------------------------- |
+| `census-in-a02`       | Census of India 2011, Table A-02: population 1901–2011, 2011 areas | fetch, extract, validate  |
+| `datameet-in-maps`    | DataMeet India maps: 2011 districts, India outline, disputed areas | fetch                     |
 
 `fetch` tries the official host first. If it cannot be reached it falls back to a
 byte-exact Internet Archive capture of the official URL. Every file is checked by its
@@ -37,7 +45,9 @@ not recognise.
 `validate` runs the checks (sex sums, district and state totals, duplicate figures,
 published growth, coverage). A mismatch passes only if
 `src/popmap/sources/census_in_a02/explained.toml` documents that exact difference with its
-reason, usually a note printed under the source table.
+reason, usually a note printed under the source table. The report records the code
+version (marked `-dirty` if there are uncommitted changes) and the SHA-256 of the staged
+table it checked.
 
 ## Checks
 

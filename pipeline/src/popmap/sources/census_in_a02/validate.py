@@ -43,6 +43,7 @@ class CheckResult:
     compared: int = 0
     findings: list[Finding] = field(default_factory=list)
     not_evaluable: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # consistent, but worth knowing
 
     @property
     def unexplained(self) -> list[Finding]:
@@ -134,18 +135,20 @@ def check_coverage(df: pl.DataFrame) -> CheckResult:
                 "India file must list India and 35 states/UTs",
             )
         )
-    districts = areas.filter(pl.col("level") == "district").height
-    if districts != EXPECTED_DISTRICTS:
+    # Census 2011 district codes are national: each must appear once, and together they
+    # must be exactly 001-640.
+    codes = areas.filter(pl.col("level") == "district")["district_code"].to_list()
+    expected_codes = {f"{n:03d}" for n in range(1, EXPECTED_DISTRICTS + 1)}
+    repeated = sorted({code for code in codes if codes.count(code) > 1})
+    if len(codes) != EXPECTED_DISTRICTS or set(codes) != expected_codes or repeated:
+        missing = sorted(expected_codes - set(codes))
+        extra = sorted(set(codes) - expected_codes)
+        detail = (
+            f"{len(codes)} district blocks; missing {missing[:10]}, "
+            f"unexpected {extra[:10]}, repeated {repeated[:10]}"
+        )
         result.findings.append(
-            Finding(
-                result.check,
-                "*",
-                "*",
-                "districts",
-                0,
-                districts - EXPECTED_DISTRICTS,
-                f"{districts} districts",
-            )
+            Finding(result.check, "*", "*", "districts", 0, len(codes) - EXPECTED_DISTRICTS, detail)
         )
     return result
 
@@ -257,44 +260,101 @@ def check_duplicates_agree(df: pl.DataFrame) -> CheckResult:
 
 
 def check_growth(df: pl.DataFrame) -> CheckResult:
-    result = CheckResult("V-GROWTH-1", "Published decadal variation = recalculated")
+    """Published variation vs the counts.
+
+    "Variation since the preceding census" is measured from the last census that has a
+    figure. When the census just before is not available (Assam 1981), the published
+    variation spans the longer interval; such rows are checked against that earlier base
+    and listed in the notes, because they are not decadal changes.
+    """
+    result = CheckResult("V-GROWTH-1", "Published variation = recalculated from the counts")
     block = ["file_key", "state_code", "district_code"]
-    ordered = df.sort([*block, "year"]).with_columns(
-        prev=pl.col("persons").shift(1).over(block),
-        prev_ok=(pl.col("persons_status").shift(1).over(block) == "value"),
-    )
-    rows = ordered.filter(_is_value("persons") & pl.col("prev_ok"))
-    for row in rows.iter_rows(named=True):
-        result.compared += 1
-        where = (result.check, row["file_key"], _area(row))
-        if row["variation_abs_status"] != "value" or row["variation_pct_status"] != "value":
+    ordered = df.sort([*block, "year"])
+    for (file_key, _state, _district), rows in ordered.group_by(block, maintain_order=True):
+        last_year: int | None = None  # the latest earlier census with a count
+        last_persons: int | None = None
+        just_before_ok = False  # whether the immediately preceding row had a count
+        for row in rows.sort("year").iter_rows(named=True):
+            has_count = row["persons_status"] == "value"
+            if has_count and last_persons is not None:
+                _check_one_growth(result, row, last_year, last_persons, just_before_ok)
+            elif has_count and row["variation_abs_status"] == "value":
+                result.findings.append(
+                    Finding(
+                        result.check,
+                        str(file_key),
+                        _area(row),
+                        "variation_abs",
+                        row["year"],
+                        0,
+                        "variation published but no earlier count to measure from",
+                    )
+                )
+            if has_count:
+                last_year, last_persons = row["year"], row["persons"]
+            just_before_ok = has_count
+    return result
+
+
+def _check_one_growth(
+    result: CheckResult,
+    row: dict[str, Any],
+    base_year: int | None,
+    base: int,
+    just_before_ok: bool,
+) -> None:
+    where = (result.check, row["file_key"], _area(row))
+    if row["variation_abs_status"] != "value" or row["variation_pct_status"] != "value":
+        if just_before_ok:
+            result.compared += 1
             result.findings.append(
                 Finding(
                     *where, "variation_missing", row["year"], 0, "published variation not available"
                 )
             )
-            continue
-        change = row["persons"] - row["prev"]
-        if row["variation_abs"] != change:
-            detail = f"published {row['variation_abs']} vs recalculated {change}"
-            result.findings.append(
-                Finding(*where, "variation_abs", row["year"], row["variation_abs"] - change, detail)
+        else:  # nothing published across a gap: expected, and nothing to compare
+            result.not_evaluable.append(
+                f"{row['file_key']} {_area(row)} {row['year']}: no variation published "
+                f"after a census without figures"
             )
-        # The percentage is checked against the published absolute change, which may
-        # legitimately differ from the counts (see the absolute check above).
-        expected = round(row["variation_abs"] / row["prev"] * 100, 2)
-        if abs(round(row["variation_pct"], 2) - expected) > PCT_TOLERANCE:
-            detail = f"published {row['variation_pct']} vs {expected}"
-            result.findings.append(
-                Finding(
-                    *where,
-                    "variation_pct",
-                    row["year"],
-                    round(row["variation_pct"] - expected, 4),
-                    detail,
-                )
+        return
+    result.compared += 1
+    change = row["persons"] - base
+    if not just_before_ok:
+        result.notes.append(
+            f"{row['file_key']} {_area(row)} {row['area_name']} {row['year']}: published "
+            f"variation is measured from {base_year} (no figures for the census in between)"
+        )
+    if row["variation_abs"] != change:
+        detail = f"published {row['variation_abs']} vs recalculated {change} (base {base_year})"
+        result.findings.append(
+            Finding(*where, "variation_abs", row["year"], row["variation_abs"] - change, detail)
+        )
+    if base == 0:
+        result.findings.append(
+            Finding(*where, "variation_pct", row["year"], 0, f"base year {base_year} has 0 people")
+        )
+        return
+    # The percentage passes if it agrees, at its printed precision, with either the
+    # published absolute change (which may legitimately differ from the counts, as in
+    # Nagaland) or the counts themselves (when the absolute figure is the faulty one).
+    published = round(row["variation_pct"], 2)
+    from_abs = round(row["variation_abs"] / base * 100, 2)
+    from_counts = round(change / base * 100, 2)
+    if min(abs(published - from_abs), abs(published - from_counts)) > PCT_TOLERANCE:
+        detail = (
+            f"published {row['variation_pct']} vs {from_abs} (from the published change) "
+            f"or {from_counts} (from the counts)"
+        )
+        result.findings.append(
+            Finding(
+                *where,
+                "variation_pct",
+                row["year"],
+                round(row["variation_pct"] - from_abs, 4),
+                detail,
             )
-    return result
+        )
 
 
 CHECKS = (
@@ -339,6 +399,7 @@ def validate(
                 "compared": result.compared,
                 "findings": [asdict(item) for item in result.findings],
                 "not_evaluable": result.not_evaluable,
+                "notes": result.notes,
             }
             for result in results
         ],

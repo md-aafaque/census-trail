@@ -175,6 +175,7 @@ def extract_sheet(rows: Sequence[Sequence[Cell]], *, expected_state: str | None)
     if not data_rows:
         raise ExtractError("no data rows")
     last = data_rows[-1]
+    is_data = set(data_rows)
     result = SheetResult()
 
     # Rows are built after the scan because a wrapped name is only complete at the
@@ -188,7 +189,7 @@ def extract_sheet(rows: Sequence[Sequence[Cell]], *, expected_state: str | None)
         if not any(_text(cell) for cell in row):
             current = None
             continue
-        if index not in data_rows:
+        if index not in is_data:
             raise ExtractError(
                 f"{where}: unexpected non-data row inside the table: {row[:COLUMNS]}"
             )

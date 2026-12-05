@@ -90,3 +90,11 @@ area = "13/000"
 measure = "variation_pct"
 diffs = { 1961 = 0.47 }
 reason = "Nagaland 1961: the published 14.07% uses a 1951 base that also leaves out Tuensang's 7,025 newly censused in 1951 (India file notes '@', '^'): 28,975 / (212,975 - 7,025) = 14.0689%."
+
+[[explained]]
+check = "V-GROWTH-1"
+file = "18/spreadsheet"
+area = "18/325"
+measure = "variation_abs"
+diffs = { 1991 = 18000 }
+reason = "Darrang 1991: the published absolute variation 231,692 swaps two digits of the true change since 1971, 213,692 (618,653 - 404,961; there are no 1981 figures). The published 52.77% agrees with 213,692. The official PDF prints the same 231,692 (KI-016)."

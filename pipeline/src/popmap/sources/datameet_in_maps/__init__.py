@@ -1,8 +1,9 @@
 """DataMeet India maps (github.com/datameet/maps): boundary candidates for Phase 1.
 
-Every file is fetched from one pinned commit, so the bytes can never drift. The licence
-differs by folder and is recorded per file: see LICENSE_NOTES, and the README files that
-are fetched alongside the data as evidence.
+Every file is fetched from one pinned commit, so the bytes can never drift. Licences differ
+by folder, and DataMeet's READMEs are not fully consistent about them. The README and
+LICENSE files are fetched alongside the data so the evidence stays with it. The licence
+assessment itself lives with the project's source documentation, not in code.
 """
 
 from collections.abc import Collection
@@ -82,15 +83,6 @@ _FILES: tuple[tuple[str, str, str, frozenset[FileFormat]], ...] = (
         for name in ("india-disputed-lsib", "pok-alhasan", "pok-districts-alhasan", "shaksgam-ne")
     ),
 )
-
-# What each folder's README says about its licence (verified 2026-12-05 from the files above).
-LICENSE_NOTES = {
-    "districts-2011": "CC BY 2.5 India (Districts/README.md)",
-    "soi-indiaboundary": "not stated in the folder; repo default CC BY 4.0 (README.md)",
-    "soi-stateboundary": "not stated in the folder; repo default CC BY 4.0 (README.md)",
-    "country": "CC0 for india-composite.geojson (Country/README.md)",
-    "disputed": "compiled from public-domain sources per Country/README.md; repo default CC BY 4.0",
-}
 
 
 def file_specs(*, codes: Collection[str] | None = None) -> list[FileSpec]:

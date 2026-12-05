@@ -120,3 +120,27 @@ def test_an_unrecorded_file_is_an_integrity_error(tmp_path: Path) -> None:
     (tmp_path / "01-fake.xls").write_bytes(FAKE_XLS)
     with pytest.raises(IntegrityError, match=r"not in manifest\.json"):
         run(tmp_path, official_down(FAKE_XLS))
+
+
+def test_exact_local_names_are_used_and_guarded(tmp_path: Path) -> None:
+    named = FileSpec(
+        key="evidence/readme",
+        official_url="https://official.example/README.md",
+        original_name="README.md",
+        local_stem="repo-README",
+        expected_formats=frozenset({"text"}),
+        archive_timestamp=None,
+        local_name="repo-README.md",
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"# Fake readme for a test")
+
+    with make_client(httpx.MockTransport(handler)) as client:
+        outcomes = fetch_files([named], tmp_path, "test-source", client, sleep=lambda _: None)
+    assert [o.status for o in outcomes] == ["downloaded"]
+    assert (tmp_path / "repo-README.md").read_bytes() == b"# Fake readme for a test"
+
+    for bad in ("../escape.md", "sub/dir.md", r"sub\dir.md", ".."):
+        with pytest.raises(ValueError, match="bare name"):
+            FileSpec("k", "https://x.example/f", "f", "stem", frozenset({"text"}), None, bad)

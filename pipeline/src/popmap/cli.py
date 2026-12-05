@@ -17,6 +17,7 @@ from popmap.config import (
     staged_dir,
 )
 from popmap.fetch import IntegrityError, fetch_files
+from popmap.hashing import sha256_file
 from popmap.http import make_client
 from popmap.sources import census_in_a02, datameet_in_maps
 from popmap.sources.census_in_a02.report import write_report
@@ -53,16 +54,24 @@ def fetch(
     source: Annotated[str, typer.Argument(help="Source ID, e.g. census-in-a02.")],
     data_dir: DataDir = None,
     only: Annotated[
-        list[str] | None, typer.Option("--only", help="Entry code to fetch (repeatable).")
+        list[str] | None,
+        typer.Option(
+            "--only",
+            help="Entry to fetch (repeatable): a census code such as 18 for census-in-a02, "
+            "or a group such as districts-2011 for datameet-in-maps.",
+        ),
     ] = None,
     kind: Annotated[
         list[FileKind] | None,
-        typer.Option("--kind", help="File kind to fetch (repeatable). Default: all."),
+        typer.Option("--kind", help="census-in-a02 only: file kind (repeatable). Default: all."),
     ] = None,
 ) -> None:
     """Download a source's files into raw/<source-id>/ and record them in its manifest."""
     if source not in (census_in_a02.SOURCE_ID, datameet_in_maps.SOURCE_ID):
         typer.echo(f"error: unknown source {source!r}", err=True)
+        raise typer.Exit(2)
+    if kind is not None and source != census_in_a02.SOURCE_ID:
+        typer.echo(f"error: --kind does not apply to {source}", err=True)
         raise typer.Exit(2)
     try:
         root = resolve_data_root(data_dir)
@@ -138,7 +147,7 @@ def validate(
         typer.echo(f"error: {rows} not found; run extract first", err=True)
         raise typer.Exit(2)
     report = run_checks(pl.read_parquet(rows))
-    paths = write_report(report, reports_dir(root, source), source)
+    paths = write_report(report, reports_dir(root, source), source, sha256_file(rows))
     typer.echo(
         f"{report['result']}: {report['unexplained_findings']} unexplained findings, "
         f"{len(report['stale_explanations'])} stale explanations -> {paths[1]}"

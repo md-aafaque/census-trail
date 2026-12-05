@@ -53,6 +53,13 @@ class FileSpec:
     archive_timestamp: str | None  # a known capture of official_url; None if there is none
     local_name: str | None = None  # exact file name; default: local_stem + detected format
 
+    def __post_init__(self) -> None:
+        for name in (self.local_stem, self.local_name):
+            if name is not None and (
+                not name or "/" in name or "\\" in name or name in {".", ".."}
+            ):
+                raise ValueError(f"{self.key}: local file name must be a bare name, got {name!r}")
+
 
 @dataclass(frozen=True)
 class Outcome:

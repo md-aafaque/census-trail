@@ -28,3 +28,11 @@ def test_fetch_rejects_unknown_sources_and_empty_selections(tmp_path: Path) -> N
         app, ["fetch", "census-in-a02", "--data-dir", str(tmp_path), "--only", "99"]
     )
     assert result.exit_code == 2
+
+
+def test_kind_is_rejected_for_sources_without_kinds(tmp_path: Path) -> None:
+    result = runner.invoke(
+        app, ["fetch", "datameet-in-maps", "--data-dir", str(tmp_path), "--kind", "pdf"]
+    )
+    assert result.exit_code == 2
+    assert "--kind does not apply" in result.output
