@@ -1,30 +1,63 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 /*
- * Interim tokens. The real palette, type scale and map ramps come from the design
- * foundations step; keep this file minimal until then.
+ * Only validated tokens exist as utilities: Tailwind's default colours and type sizes are removed.
+ * Colour values live in tokens.css (checked by src/design/design.test.ts).
  */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #525252;
-}
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
-  }
+  /* Type scale. Roles: xs captions, legend and axis labels (the smallest text anywhere); sm
+     controls, tooltips, tables; base reading text; lg lead text; xl section titles; 2xl–3xl place
+     names and key figures; 4xl–5xl page titles. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.75rem;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 3.5rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+
+  --font-sans: var(--font-noto-sans), system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }

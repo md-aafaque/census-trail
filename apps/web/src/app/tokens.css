@@ -1,0 +1,180 @@
+/*
+ * Design tokens.
+ *
+ * Colour values repeat src/design/palette.ts, which is the source of truth; design.test.ts fails
+ * if the two differ. The dark values appear twice on purpose: once for the operating-system
+ * preference and once for the viewer's own choice (data-theme on <html>), which wins either way.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and ink */
+  --paper: #fbfaf8;
+  --surface: #ffffff;
+  --sunken: #f3f2ef;
+  --line: #e0dfdd;
+  --line-strong: #8d8c89;
+  --ink: #1f1e1b;
+  --ink-2: #565553;
+  --ink-3: #6e6d6b;
+
+  /* Map base: no political borders come from the basemap; we draw every border ourselves. */
+  --map-water: #c6d9e4;
+  --map-land: #e4e4e2;
+  --map-no-figure: #cfcfcf;
+  --map-hatch: #717171;
+  --map-unit: #f7f7f4;
+  --map-symbol: #2c3774;
+
+  /* Population density, 8 classes, lowest first */
+  --density-0: #fff9c7;
+  --density-1: #cae393;
+  --density-2: #8cc989;
+  --density-3: #34ae95;
+  --density-4: #00879e;
+  --density-5: #1d5e95;
+  --density-6: #2c3774;
+  --density-7: #29124b;
+
+  /* Diverging arms, step 1 next to the midpoint */
+  --growth-decline-1: #fee2ff;
+  --growth-decline-2: #e0b8ee;
+  --growth-decline-3: #b793d4;
+  --growth-decline-4: #8d71ba;
+  --growth-decline-5: #64509f;
+  --growth-increase-1: #ebf4b6;
+  --growth-increase-2: #b9d591;
+  --growth-increase-3: #84b472;
+  --growth-increase-4: #4b9459;
+  --growth-increase-5: #007349;
+  --sex-ratio-below-1: #ffebc1;
+  --sex-ratio-below-2: #e9c28b;
+  --sex-ratio-below-3: #d0985d;
+  --sex-ratio-below-4: #b66e31;
+  --sex-ratio-below-5: #9a4300;
+  --sex-ratio-above-1: #cbf5ff;
+  --sex-ratio-above-2: #93d6e3;
+  --sex-ratio-above-3: #5cb3c3;
+  --sex-ratio-above-4: #0f92a3;
+  --sex-ratio-above-5: #006d79;
+
+  /* Elevation, motion */
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.08);
+  --duration-year: 450ms;
+  --duration-ui: 150ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+
+    --paper: #100f0d;
+    --surface: #1a1917;
+    --sunken: #232321;
+    --line: #32312f;
+    --line-strong: #6f6f6c;
+    --ink: #f1f0ed;
+    --ink-2: #b5b4b1;
+    --ink-3: #999895;
+
+    --map-water: #070f16;
+    --map-land: #1f1e1c;
+    --map-no-figure: #353535;
+    --map-hatch: #838383;
+    --map-unit: #2c2b29;
+    --map-symbol: #8aa2e4;
+
+    --density-0: #3b2261;
+    --density-1: #443f83;
+    --density-2: #495fa1;
+    --density-3: #2788b0;
+    --density-4: #43ac9d;
+    --density-5: #91c390;
+    --density-6: #c4dba5;
+    --density-7: #f1f3c4;
+
+    --growth-decline-1: #47325a;
+    --growth-decline-2: #654983;
+    --growth-decline-3: #8463ad;
+    --growth-decline-4: #a480d9;
+    --growth-decline-5: #c3a1ff;
+    --growth-increase-1: #2d451d;
+    --growth-increase-2: #3f642a;
+    --growth-increase-3: #56853d;
+    --growth-increase-4: #6ea752;
+    --growth-increase-5: #87cb6a;
+    --sex-ratio-below-1: #54350d;
+    --sex-ratio-below-2: #774f0c;
+    --sex-ratio-below-3: #9a6c18;
+    --sex-ratio-below-4: #bc8c27;
+    --sex-ratio-below-5: #dfae39;
+    --sex-ratio-above-1: #004551;
+    --sex-ratio-above-2: #006471;
+    --sex-ratio-above-3: #008692;
+    --sex-ratio-above-4: #00a9b4;
+    --sex-ratio-above-5: #00cfd5;
+
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 24px rgb(0 0 0 / 0.45);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #100f0d;
+  --surface: #1a1917;
+  --sunken: #232321;
+  --line: #32312f;
+  --line-strong: #6f6f6c;
+  --ink: #f1f0ed;
+  --ink-2: #b5b4b1;
+  --ink-3: #999895;
+
+  --map-water: #070f16;
+  --map-land: #1f1e1c;
+  --map-no-figure: #353535;
+  --map-hatch: #838383;
+  --map-unit: #2c2b29;
+  --map-symbol: #8aa2e4;
+
+  --density-0: #3b2261;
+  --density-1: #443f83;
+  --density-2: #495fa1;
+  --density-3: #2788b0;
+  --density-4: #43ac9d;
+  --density-5: #91c390;
+  --density-6: #c4dba5;
+  --density-7: #f1f3c4;
+
+  --growth-decline-1: #47325a;
+  --growth-decline-2: #654983;
+  --growth-decline-3: #8463ad;
+  --growth-decline-4: #a480d9;
+  --growth-decline-5: #c3a1ff;
+  --growth-increase-1: #2d451d;
+  --growth-increase-2: #3f642a;
+  --growth-increase-3: #56853d;
+  --growth-increase-4: #6ea752;
+  --growth-increase-5: #87cb6a;
+  --sex-ratio-below-1: #54350d;
+  --sex-ratio-below-2: #774f0c;
+  --sex-ratio-below-3: #9a6c18;
+  --sex-ratio-below-4: #bc8c27;
+  --sex-ratio-below-5: #dfae39;
+  --sex-ratio-above-1: #004551;
+  --sex-ratio-above-2: #006471;
+  --sex-ratio-above-3: #008692;
+  --sex-ratio-above-4: #00a9b4;
+  --sex-ratio-above-5: #00cfd5;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 24px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-year: 0ms;
+    --duration-ui: 0ms;
+  }
+}
