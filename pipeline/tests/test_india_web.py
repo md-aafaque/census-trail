@@ -1,0 +1,116 @@
+"""Web bundle tests on fake units ("zz.test...": obviously not real places)."""
+
+import polars as pl
+import shapely
+
+from popmap.bundles.india_web.codec import decode_object, decode_values
+from popmap.bundles.india_web.data import build_values, unit_order
+from popmap.sources import natural_earth
+
+ORDER_UNITS = pl.DataFrame(
+    {
+        "unit_id": ["zz.test.district.002", "zz.test.country.00", "zz.test.district.001"],
+        "level": ["district", "country", "district"],
+        "state_code": ["01", "00", "01"],
+        "district_code": ["002", "000", "001"],
+        "area_km2": [20.0, 30.0, 10.0],
+    }
+)
+
+
+def test_units_are_ordered_country_then_codes() -> None:
+    assert unit_order(ORDER_UNITS) == [
+        "zz.test.country.00",
+        "zz.test.district.001",
+        "zz.test.district.002",
+    ]
+
+
+def test_topojson_decoder_joins_quantized_arcs_and_reverses_negative_indices() -> None:
+    # Two unit squares side by side; arc 1 is their shared edge. Quantized: deltas, scale 1.
+    topology = {
+        "type": "Topology",
+        "transform": {"scale": [1, 1], "translate": [10, 20]},
+        "arcs": [
+            [[1, 0], [-1, 0], [0, 1], [1, 0]],  # (11,20) → (10,20) → (10,21) → (11,21)
+            [[1, 1], [0, -1]],  # (11,21) → (11,20): the shared edge
+            [[1, 0], [1, 0], [0, 1], [-1, 0]],  # (11,20) → (12,20) → (12,21) → (11,21)
+        ],
+        "objects": {
+            "units": {
+                "type": "GeometryCollection",
+                "geometries": [
+                    {"type": "Polygon", "arcs": [[0, 1]], "properties": {"id": "west"}},
+                    {"type": "Polygon", "arcs": [[2, -2]], "properties": {"id": "east"}},
+                ],
+            }
+        },
+    }
+    shapes = decode_object(topology, "units")
+    assert shapes["west"].equals(shapely.box(10, 20, 11, 21))
+    assert shapes["east"].equals(shapely.box(11, 20, 12, 21))
+    assert shapely.coverage_is_valid([shapes["west"], shapes["east"]])
+
+
+def _row(**kw: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "unit_id": "zz.test.district.001",
+        "var_id": "density.persons_per_km2",
+        "year": 1951,
+        "census_round": 1951,
+        "base_year": None,
+        "value": 1.5,
+        "status": "value",
+        "value_class": "adjusted",
+        "derived": True,
+        "method_id": "density.v1",
+        "basis_value": 10.0,
+        "note_ids": [],
+        "flags": [],
+    }
+    base.update(kw)
+    return base
+
+
+def test_values_round_trip_with_every_kind_of_exception() -> None:
+    order = unit_order(ORDER_UNITS)
+    rows = [
+        # India: the default class, with a flag and a note, and an off-round actual year.
+        _row(unit_id="zz.test.country.00", value=3.25, basis_value=30.0,
+             flags=["partial-coverage"], note_ids=["zz.note"], year=1950),
+        # district 001: estimated by the source, with a denominator that is not its area.
+        _row(value_class="source-estimated", basis_value=7.5),
+        # district 002: no figure. Its row exists with a status.
+        _row(unit_id="zz.test.district.002", value=None, status="not-available",
+             basis_value=20.0),
+        # growth for one unit only: the others are absent; a base year that is not round-10.
+        _row(var_id="growth.pct", value=12.5, base_year=1941, method_id="growth.pct.v1",
+             basis_value=None),
+        _row(var_id="growth.pct", census_round=1961, year=1961, value=4.0, base_year=1949,
+             method_id="growth.comparable.v1", basis_value=None),
+    ]  # fmt: skip
+    obs = pl.DataFrame(rows, schema_overrides={"year": pl.Int16, "census_round": pl.Int16})
+    docs = build_values(obs, ORDER_UNITS, order)
+    assert set(docs) == {"density.persons_per_km2", "growth.pct"}
+    assert docs["growth.pct"]["rounds"] == [1951, 1961]
+
+    for var, doc in docs.items():
+        decoded = decode_values(doc, order)
+        expected = [r for r in rows if r["var_id"] == var]
+        assert len(decoded) == len(expected), var
+        for row in expected:
+            record = decoded[(str(row["unit_id"]), int(str(row["census_round"])))]
+            for name in ("value", "status", "value_class", "year", "base_year", "method_id"):
+                assert record[name] == row[name], (var, name)
+            assert record["flags"] == row["flags"]
+            assert record["note_ids"] == row["note_ids"]
+    density = decode_values(docs["density.persons_per_km2"], order)
+    assert density[("zz.test.district.001", 1951)]["basis"] == 7.5  # an exception
+    assert density[("zz.test.country.00", 1951)]["basis"] == "rule"  # the unit's area
+
+
+def test_natural_earth_land_comes_from_its_own_host() -> None:
+    specs = natural_earth.file_specs()
+    assert [s.key for s in specs] == ["land-10m"]
+    assert specs[0].official_url.startswith("https://naciscdn.org/naturalearth/10m/")
+    assert specs[0].expected_formats == frozenset({"shapefile-zip"})

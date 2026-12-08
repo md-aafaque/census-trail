@@ -5,7 +5,9 @@ import json
 import zipfile
 from typing import Literal
 
-FileFormat = Literal["xls", "xlsx", "pdf", "esri-shape", "dbf", "json", "xml", "text"]
+FileFormat = Literal[
+    "xls", "xlsx", "pdf", "esri-shape", "dbf", "json", "xml", "text", "shapefile-zip"
+]
 
 _OLE2_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")  # legacy Office container (.xls)
 _ZIP_MAGIC = b"PK\x03\x04"
@@ -48,6 +50,11 @@ def sniff(data: bytes) -> FileFormat | None:
             return None
         if "[Content_Types].xml" in names and any(name.startswith("xl/") for name in names):
             return "xlsx"
+        lowered = [name.lower() for name in names]
+        if any(name.endswith(".shp") for name in lowered) and any(
+            name.endswith(".dbf") for name in lowered
+        ):
+            return "shapefile-zip"
         return None
     if len(data) >= 100 and data.startswith(_SHAPE_MAGIC):
         return "esri-shape"

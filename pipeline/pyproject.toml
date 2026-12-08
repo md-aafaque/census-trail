@@ -13,6 +13,7 @@ dependencies = [
     "pyogrio>=0.13.0",
     "python-calamine>=0.10.0",
     "shapely>=2.2.0",
+    "topojson>=1.9",
     "typer>=0.29.3",
 ]
 

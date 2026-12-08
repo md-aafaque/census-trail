@@ -31,3 +31,15 @@ def test_sniff_recognises_boundary_formats() -> None:
     assert sniff(b'GEOGCS["GCS_WGS_1984"]') == "text"
     assert sniff(b"{not json") is None
     assert sniff(bytes.fromhex("0000270A")) is None  # too short for a shape header
+
+
+def test_sniff_recognises_zipped_shapefiles() -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("land.shp", b"fake")
+        archive.writestr("land.dbf", b"fake")
+    assert sniff(buffer.getvalue()) == "shapefile-zip"
+    only_shp = io.BytesIO()
+    with zipfile.ZipFile(only_shp, "w") as archive:
+        archive.writestr("land.shp", b"fake")
+    assert sniff(only_shp.getvalue()) is None

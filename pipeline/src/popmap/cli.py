@@ -9,6 +9,8 @@ import polars as pl
 import typer
 
 from popmap import __version__
+from popmap.bundles import india_web
+from popmap.bundles.india_web.publish import run as bundle_india_web
 from popmap.config import (
     DATA_ENV_VAR,
     ConfigError,
@@ -24,7 +26,7 @@ from popmap.fetch import FileSpec, IntegrityError, fetch_files
 from popmap.hashing import sha256_file
 from popmap.http import make_client
 from popmap.report import write_report
-from popmap.sources import census_in_a01, census_in_a02, datameet_in_maps
+from popmap.sources import census_in_a01, census_in_a02, datameet_in_maps, natural_earth
 from popmap.sources.census_in_a01.stage import stage as stage_a01
 from popmap.sources.census_in_a01.validate import validate as validate_a01
 from popmap.sources.census_in_a02.stage import stage as stage_a02
@@ -34,7 +36,8 @@ from popmap.staging import StageError
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="pop-map data pipeline.")
 
 A02, A01, MAPS = census_in_a02.SOURCE_ID, census_in_a01.SOURCE_ID, datameet_in_maps.SOURCE_ID
-FETCHABLE = (A02, A01, MAPS)
+NE = natural_earth.SOURCE_ID
+FETCHABLE = (A02, A01, MAPS, NE)
 STAGERS: dict[str, Callable[[Path, Path], dict[str, object]]] = {A02: stage_a02, A01: stage_a01}
 
 
@@ -82,6 +85,8 @@ def _specs(source: str, only: list[str] | None, kind: list[FileKind] | None) -> 
         return census_in_a01.file_specs()
     if source == MAPS:
         return datameet_in_maps.file_specs(codes=only)
+    if source == NE:
+        return natural_earth.file_specs(codes=only)
     kinds = None if kind is None else {item.value for item in kind}
     return census_in_a02.file_specs(census_in_a02.load_catalog(), codes=only, kinds=kinds)
 
@@ -199,3 +204,28 @@ def derive(
         typer.echo("not published: fix the findings first", err=True)
         raise typer.Exit(1)
     typer.echo(f"published -> {published}")
+
+
+@app.command()
+def bundle(
+    name: Annotated[str, typer.Argument(help="Bundle ID: india-web.")],
+    data_dir: DataDir = None,
+) -> None:
+    """Build a web bundle from published datasets, check it, and write it if the checks pass."""
+    builders = {india_web.BUNDLE_ID: bundle_india_web}
+    builder = builders.get(name)
+    if builder is None:
+        raise _fail(f"unknown bundle {name!r}; available: {', '.join(builders)}")
+    root = _data_root(data_dir)
+    try:
+        report, md_path, written = builder(root)
+    except StageError as exc:
+        raise _fail(str(exc), 3) from exc
+    typer.echo(
+        f"{report['result']}: {report['unexplained_findings']} unexplained findings, "
+        f"{len(report['stale_explanations'])} stale explanations -> {md_path}"
+    )
+    if written is None:
+        typer.echo("not written: fix the findings first", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"written -> {written}")
