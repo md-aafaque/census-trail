@@ -1,0 +1,110 @@
+/**
+ * Interface wording. Census terms are used as published; the kind-of-figure labels follow the
+ * design system ("Numbers and copy"). Nothing here is a number: numbers come from the bundle.
+ */
+
+export type LayerId = "population" | "density" | "growth" | "sexratio";
+export type GrowthMeasure = "interval" | "annual";
+
+export const LAYERS: LayerId[] = ["population", "density", "growth", "sexratio"];
+
+export const LAYER_TAB: Record<LayerId, string> = {
+  population: "Population",
+  density: "Density",
+  growth: "Growth",
+  sexratio: "Sex ratio",
+};
+
+export function layerVar(layer: LayerId, measure: GrowthMeasure): string {
+  switch (layer) {
+    case "population":
+      return "pop.persons";
+    case "density":
+      return "density.persons_per_km2";
+    case "growth":
+      return measure === "annual" ? "growth.annual_pct" : "growth.pct";
+    case "sexratio":
+      return "sex_ratio.females_per_1000_males";
+  }
+}
+
+export const VAR_TITLE: Record<string, string> = {
+  "pop.persons": "Population",
+  "pop.males": "Males",
+  "pop.females": "Females",
+  "density.persons_per_km2": "Population density",
+  "growth.pct": "Population growth",
+  "growth.annual_pct": "Population growth",
+  "sex_ratio.females_per_1000_males": "Sex ratio",
+};
+
+/** The unit line under the legend title. */
+export const VAR_LEGEND_UNIT: Record<string, string> = {
+  "pop.persons": "Circle area shows the number of people in each district",
+  "density.persons_per_km2": "Persons per km² of census area",
+  "growth.pct": "Change since the previous census (%)",
+  "growth.annual_pct": "Average change per year (%)",
+  "sex_ratio.females_per_1000_males": "Females per 1,000 males",
+};
+
+/** Short unit shown after a value. */
+export const VAR_UNIT: Record<string, string> = {
+  "pop.persons": "people",
+  "pop.males": "males",
+  "pop.females": "females",
+  "density.persons_per_km2": "persons per km²",
+  "growth.pct": "",
+  "growth.annual_pct": "a year",
+  "sex_ratio.females_per_1000_males": "females per 1,000 males",
+};
+
+const CLASS_LABEL: Record<string, string> = {
+  observed: "Census count",
+  adjusted: "Census figure on 2011 boundaries",
+  "source-estimated": "Census office estimate",
+};
+
+const DERIVED_LABEL: Record<string, string> = {
+  observed: "From census counts",
+  adjusted: "From census figures on 2011 boundaries",
+  "source-estimated": "From census office estimates",
+};
+
+export function kindOfFigure(valueClass: string | null, derived: boolean): string {
+  if (!valueClass) return "No figure";
+  return (derived ? DERIVED_LABEL : CLASS_LABEL)[valueClass] ?? valueClass;
+}
+
+/** The legend footer: which kind of figure the whole map shows. */
+export function legendClassLine(round: number): string {
+  return round === 2011
+    ? "Census 2011 counts"
+    : `Census ${round} figures, re-expressed on 2011 districts by the census office`;
+}
+
+export const FLAG_TEXT: Record<string, string> = {
+  "partial-coverage": "Covers only the part of this area that the census enumerated then.",
+  "coverage-uncertain": "Which areas this total covers is uncertain; see the note.",
+  "coverage-change":
+    "The area covered changed between the two censuses, so the census's own comparable growth is shown.",
+  "not-comparable": "Not comparable with later years; see the note.",
+  "includes-source-estimates": "Includes census office estimates for some of its parts.",
+  "interpolated-gap": "A gap in this series was filled by interpolation.",
+};
+
+export const METHOD_TEXT: Record<string, string> = {
+  "density.v1": "Persons divided by the census area.",
+  "sex_ratio.v1": "Females per 1,000 males.",
+  "growth.pct.v1": "Change since the previous census, as a share of the earlier count.",
+  "growth.annual.v1": "Average yearly change (compound) between the two censuses.",
+  "growth.comparable.v1":
+    "The census's own comparable growth figure, because the area covered changed.",
+  "growth.annual.comparable.v1":
+    "Average yearly change worked out from the census's comparable growth figure.",
+};
+
+export const NO_FIGURE_TEXT: Record<string, string> = {
+  "not-available": "No census figure for this place in this year.",
+  "not-applicable": "No figure: it would not be comparable. See the note.",
+  absent: "No figure: the census has none for this place in this year or the census before.",
+};

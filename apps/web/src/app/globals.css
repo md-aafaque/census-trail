@@ -57,7 +57,68 @@ body {
   font-synthesis: none;
 }
 
-:focus-visible {
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Legend swatches for the map patterns (design system, "Patterns"). */
+.legend-hatch {
+  background:
+    repeating-linear-gradient(-45deg, var(--map-hatch) 0 1px, transparent 1px 4.24px),
+    var(--map-no-figure);
+}
+
+.legend-dots {
+  background:
+    radial-gradient(circle, rgb(31 30 27 / 0.62) 1.05px, transparent 1.4px) 0 0 / 6px 6px,
+    radial-gradient(circle, rgb(31 30 27 / 0.62) 1.05px, transparent 1.4px) 3px 3px / 6px 6px,
+    var(--line);
+}
+
+/* MapLibre's attribution control, in our type and colours. MapLibre's stylesheet loads after
+   this one, so these selectors carry the extra specificity of .maplibregl-map. */
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-map .maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+  }
+}
+
+.maplibregl-canvas:focus-visible {
   outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+/* With the place panel open on wide screens, keep the map's attribution clear of it. */
+@media (min-width: 1024px) {
+  main.panel-open .maplibregl-map .maplibregl-ctrl-bottom-right {
+    right: 400px;
+  }
+}
+
+/* On narrow screens the legend covers the map's foot, so the attribution sits at the top. */
+@media (max-width: 1023px) {
+  .maplibregl-map .maplibregl-ctrl-bottom-right {
+    top: 0;
+    bottom: auto;
+  }
 }

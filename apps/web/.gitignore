@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# data synced from POP_MAP_DATA (never committed) and the MapLibre worker copied from node_modules
+/public/data/
+/public/vendor/

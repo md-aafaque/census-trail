@@ -5,3 +5,6 @@ out/
 dist/
 coverage/
 pipeline/
+# Copied in by scripts (never committed): the data bundle and basemap, and MapLibre's worker.
+apps/web/public/data/
+apps/web/public/vendor/

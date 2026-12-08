@@ -1,0 +1,135 @@
+{
+  "about": "Test vectors shared by the pipeline's decoder (pipeline/src/popmap/bundles/india_web/codec.py) and the web app's (apps/web/src/explorer/data.ts). One made-up values document that uses every kind of exception, and what every unit and round must decode to. The values are fake and never shipped.",
+  "order": [
+    "zz.fake.country.00",
+    "zz.fake.district.001",
+    "zz.fake.district.002",
+    "zz.fake.district.003"
+  ],
+  "doc": {
+    "var": "zz.fake.variable",
+    "derived": true,
+    "method": "zz.method.v1",
+    "hasBase": true,
+    "basisRule": "persons-at-base-year",
+    "rounds": [1951, 1961],
+    "byRound": {
+      "1951": {
+        "class": "observed",
+        "v": [111, 222.5, null, null],
+        "status": { "2": "not-available", "3": "absent" },
+        "classX": { "1": "source-estimated" },
+        "year": { "0": 1950 },
+        "base": { "1": 1949, "2": null },
+        "flags": { "0": ["zz-flag-a", "zz-flag-b"] },
+        "notes": { "0": ["zz.note.a"], "1": ["zz.note.b"] },
+        "method": { "1": "zz.method.v2", "2": null },
+        "basis": { "1": 7.5, "2": null }
+      },
+      "1961": {
+        "class": "adjusted",
+        "v": [333, 444, 555, 666]
+      }
+    }
+  },
+  "expected": [
+    {
+      "unit": 0,
+      "round": 1951,
+      "value": 111,
+      "status": "value",
+      "valueClass": "observed",
+      "year": 1950,
+      "baseYear": 1941,
+      "flags": ["zz-flag-a", "zz-flag-b"],
+      "notes": ["zz.note.a"],
+      "method": "zz.method.v1",
+      "basis": "rule"
+    },
+    {
+      "unit": 1,
+      "round": 1951,
+      "value": 222.5,
+      "status": "value",
+      "valueClass": "source-estimated",
+      "year": 1951,
+      "baseYear": 1949,
+      "flags": [],
+      "notes": ["zz.note.b"],
+      "method": "zz.method.v2",
+      "basis": 7.5
+    },
+    {
+      "unit": 2,
+      "round": 1951,
+      "value": null,
+      "status": "not-available",
+      "valueClass": "observed",
+      "year": 1951,
+      "baseYear": null,
+      "flags": [],
+      "notes": [],
+      "method": null,
+      "basis": null
+    },
+    {
+      "unit": 0,
+      "round": 1961,
+      "value": 333,
+      "status": "value",
+      "valueClass": "adjusted",
+      "year": 1961,
+      "baseYear": 1951,
+      "flags": [],
+      "notes": [],
+      "method": "zz.method.v1",
+      "basis": "rule"
+    },
+    {
+      "unit": 1,
+      "round": 1961,
+      "value": 444,
+      "status": "value",
+      "valueClass": "adjusted",
+      "year": 1961,
+      "baseYear": 1951,
+      "flags": [],
+      "notes": [],
+      "method": "zz.method.v1",
+      "basis": "rule"
+    },
+    {
+      "unit": 2,
+      "round": 1961,
+      "value": 555,
+      "status": "value",
+      "valueClass": "adjusted",
+      "year": 1961,
+      "baseYear": 1951,
+      "flags": [],
+      "notes": [],
+      "method": "zz.method.v1",
+      "basis": "rule"
+    },
+    {
+      "unit": 3,
+      "round": 1961,
+      "value": 666,
+      "status": "value",
+      "valueClass": "adjusted",
+      "year": 1961,
+      "baseYear": 1951,
+      "flags": [],
+      "notes": [],
+      "method": "zz.method.v1",
+      "basis": "rule"
+    }
+  ],
+  "absent": [
+    [3, 1951],
+    [0, 1971],
+    [1, 1971],
+    [2, 1971],
+    [3, 1971]
+  ]
+}

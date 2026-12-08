@@ -1,5 +1,8 @@
 """Web bundle tests on fake units ("zz.test...": obviously not real places)."""
 
+import json
+from pathlib import Path
+
 import polars as pl
 import shapely
 
@@ -107,6 +110,32 @@ def test_values_round_trip_with_every_kind_of_exception() -> None:
     density = decode_values(docs["density.persons_per_km2"], order)
     assert density[("zz.test.district.001", 1951)]["basis"] == 7.5  # an exception
     assert density[("zz.test.country.00", 1951)]["basis"] == "rule"  # the unit's area
+
+
+# Test vectors shared with the web app's decoder (apps/web/src/explorer/data.test.ts).
+CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "india-web-values.json"
+
+
+def test_decoder_meets_the_contract_shared_with_the_web_app() -> None:
+    contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    order, doc = contract["order"], contract["doc"]
+    decoded = decode_values(doc, order)
+    assert len(decoded) == len(contract["expected"])
+    for e in contract["expected"]:
+        assert decoded[(order[e["unit"]], e["round"])] == {
+            "value": e["value"],
+            "status": e["status"],
+            "value_class": e["valueClass"],
+            "year": e["year"],
+            "base_year": e["baseYear"],
+            "flags": e["flags"],
+            "note_ids": e["notes"],
+            "method_id": e["method"],
+            "derived": doc["derived"],
+            "basis": e["basis"],
+        }, (e["unit"], e["round"])
+    for unit, census_round in contract["absent"]:
+        assert (order[unit], census_round) not in decoded
 
 
 def test_natural_earth_land_comes_from_its_own_host() -> None:
