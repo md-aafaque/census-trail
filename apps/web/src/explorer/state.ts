@@ -3,7 +3,7 @@
  * selected place and view. Defaults are left out so links stay short.
  */
 import { useCallback, useSyncExternalStore } from "react";
-import { LAYERS, type GrowthMeasure, type LayerId } from "./copy";
+import { DEFAULT_LAYER, LAYERS, type GrowthMeasure, type LayerId } from "./copy";
 
 export const ROUNDS = [1901, 1911, 1921, 1931, 1941, 1951, 1961, 1971, 1981, 1991, 2001, 2011];
 
@@ -16,7 +16,7 @@ export interface ViewState {
 }
 
 export const DEFAULT_STATE: ViewState = {
-  layer: "density",
+  layer: DEFAULT_LAYER,
   round: 2011,
   growth: "interval",
   place: null,

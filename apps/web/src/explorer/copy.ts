@@ -7,6 +7,8 @@ export type LayerId = "population" | "density" | "growth" | "sexratio";
 export type GrowthMeasure = "interval" | "annual";
 
 export const LAYERS: LayerId[] = ["population", "density", "growth", "sexratio"];
+/** The layer the explorer opens on (ADR-0013). */
+export const DEFAULT_LAYER: LayerId = "density";
 
 export const LAYER_TAB: Record<LayerId, string> = {
   population: "Population",

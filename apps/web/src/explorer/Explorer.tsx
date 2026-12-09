@@ -2,7 +2,9 @@
 
 /**
  * The Phase 1 explorer (F-01, F-02, F-04, F-05). Everything shown comes from the india-web
- * bundle; the URL holds the shareable state.
+ * bundle; the URL holds the shareable state. The frame shows at once; the legend, table and
+ * search follow with the bundle's small files, the map with the overview shapes, and the detail
+ * after that.
  */
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,7 +13,9 @@ import type { Topology } from "topojson-specification";
 import { circleRadiusPx } from "@/design/scales";
 import { layerVar, NO_FIGURE_TEXT, VAR_UNIT, VAR_TITLE, kindOfFigure } from "./copy";
 import {
+  DETAIL_FILE,
   fetchJson,
+  OVERVIEW_FILE,
   observation,
   valuesPath,
   type Locators,
@@ -24,7 +28,7 @@ import {
 import { formatVar } from "./format";
 import { onScale, paintDistricts } from "./paint";
 import { unitBounds, type Bounds } from "./bounds";
-import { buildGeometry, CLAIM_BASE, type MapGeometry } from "./map/geometry";
+import { buildGeometry, buildGeometryInSteps, CLAIM_BASE, type MapGeometry } from "./map/geometry";
 import type { HoverInfo, Padding } from "./map/MapView";
 import { useViewState } from "./state";
 import { useTheme } from "./theme";
@@ -38,13 +42,20 @@ import { TopBar } from "./components/TopBar";
 
 const MapView = dynamic(() => import("./map/MapView"), { ssr: false });
 
-interface Core {
+/** The bundle's small files: everything but the shapes and the values. */
+interface Meta {
   manifest: Manifest;
   units: Unit[];
-  geometry: MapGeometry;
-  bounds: Map<string, Bounds>;
+  index: Map<string, number>;
   notes: Record<string, Note>;
   sources: Record<string, Source>;
+}
+
+/** The shapes on the map: the overview first, then the detail. */
+interface Shapes {
+  geometry: MapGeometry;
+  bounds: Map<string, Bounds>;
+  detail: boolean;
 }
 
 function useMedia(query: string): boolean {
@@ -58,12 +69,16 @@ function useMedia(query: string): boolean {
   return match;
 }
 
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export default function Explorer() {
   const [state, update] = useViewState();
   const [theme, setTheme] = useTheme();
   const mobile = !useMedia("(min-width: 1024px)");
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
-  const [core, setCore] = useState<Core | null>(null);
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [shapes, setShapes] = useState<Shapes | null>(null);
+  const [detailFailed, setDetailFailed] = useState(false);
   const [docs, setDocs] = useState<Record<string, ValuesDoc>>({});
   const [locators, setLocators] = useState<Locators | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,80 +90,115 @@ export default function Explorer() {
   const varId = layerVar(state.layer, state.growth);
   const closeSources = useCallback(() => setSourcesOpen(false), []);
   // The link the page was opened with: its place is zoomed to once the shapes are in, and its
-  // variable is fetched together with them.
+  // variable is fetched with the first view.
   const [linkedPlace] = useState(state.place);
   const [firstVar] = useState(varId);
   const [mapReady, setMapReady] = useState(false);
   const onMapReady = useCallback(() => setMapReady(true), []);
+  const haveDetail = shapes?.detail ?? false;
 
-  // Everything the first view needs, all at once: the map code, the shapes and the variable shown.
+  // 1. The first view, all at once: the small files, the values shown and the overview shapes.
+  // The page started most of these downloads while its HTML was parsed (early-data.ts).
   useEffect(() => {
     void import("./map/MapView");
     const abort = new AbortController();
+    performance.mark("popmap:data-requested");
+    const small = Promise.all([
+      fetchJson<Manifest>("manifest.json", abort.signal),
+      fetchJson<{ units: Unit[] }>("units.json", abort.signal),
+      fetchJson<Record<string, Note>>("notes.json", abort.signal),
+      fetchJson<Record<string, Source>>("sources.json", abort.signal),
+      fetchJson<ValuesDoc>(valuesPath(firstVar), abort.signal),
+    ]);
+    const overview = fetchJson<Topology>(OVERVIEW_FILE, abort.signal);
+    overview.catch(() => {}); // awaited below; this only keeps an early failure from going unheard
     (async () => {
-      performance.mark("popmap:data-requested");
-      const [manifest, unitsDoc, topology, notes, sources, first] = await Promise.all([
-        fetchJson<Manifest>("manifest.json", abort.signal),
-        fetchJson<{ units: Unit[] }>("units.json", abort.signal),
-        fetchJson<Topology>("geo.topo.json", abort.signal),
-        fetchJson<Record<string, Note>>("notes.json", abort.signal),
-        fetchJson<Record<string, Source>>("sources.json", abort.signal),
-        fetchJson<ValuesDoc>(valuesPath(firstVar), abort.signal),
-      ]);
-      performance.mark("popmap:data-received");
-      const geometry = buildGeometry(topology, unitsDoc.units, manifest.geometry.claims);
-      const bounds = unitBounds(unitsDoc.units, geometry);
-      performance.mark("popmap:geometry-built");
+      const [manifest, unitsDoc, notes, sources, first] = await small;
+      if (abort.signal.aborted) return;
+      const files = [manifest.geometry.file, manifest.geometry.overview?.file];
+      if (files[0] !== DETAIL_FILE || files[1] !== OVERVIEW_FILE) {
+        throw new Error(`The data bundle (${manifest.version}) is not the version this page reads`);
+      }
+      const units = unitsDoc.units;
       setDocs((d) => ({ ...d, [firstVar]: first }));
-      setCore({ manifest, units: unitsDoc.units, geometry, bounds, notes, sources });
+      setMeta({ manifest, units, index: new Map(units.map((u, i) => [u.id, i])), notes, sources });
+      const topology = await overview;
+      if (abort.signal.aborted) return;
+      performance.mark("popmap:data-received");
+      const geometry = buildGeometry(topology, units, manifest.geometry.claims);
+      const bounds = unitBounds(units, geometry);
+      performance.mark("popmap:geometry-built");
+      setShapes({ geometry, bounds, detail: false });
       const linked = linkedPlace ? bounds.get(linkedPlace) : undefined;
       if (linked) setFocus({ bounds: linked, key: `link-${linkedPlace}` });
     })().catch((e: unknown) => {
-      if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      if (!abort.signal.aborted) setError(message(e));
     });
     return () => abort.abort();
   }, [linkedPlace, firstVar]);
 
-  // A variable the reader switches to, at once; the others, and the cell locations, only once
+  // 2. Once the map is drawn: the detailed shapes, decoded in steps so the map stays responsive.
+  useEffect(() => {
+    if (!meta || !mapReady || haveDetail) return;
+    const abort = new AbortController();
+    (async () => {
+      const topology = await fetchJson<Topology>(DETAIL_FILE, abort.signal);
+      const { units, manifest } = meta;
+      const geometry = await buildGeometryInSteps(topology, units, manifest.geometry.claims);
+      if (abort.signal.aborted) return;
+      setShapes({ geometry, bounds: unitBounds(units, geometry), detail: true });
+    })().catch((e: unknown) => {
+      if (abort.signal.aborted) return;
+      // The overview stays: coarser shapes, the same figures. Say so rather than fail.
+      console.error(e);
+      setDetailFailed(true);
+    });
+    return () => abort.abort();
+  }, [meta, mapReady, haveDetail]);
+
+  // 3. A variable the reader switches to, at once; the others, and the cell locations, only once
   // the map is drawn, so they never slow the first view down.
   useEffect(() => {
-    if (!core) return;
+    if (!meta) return;
     const abort = new AbortController();
     const wanted = mapReady
-      ? [varId, ...core.manifest.variables.filter((v) => v !== varId)]
+      ? [varId, ...meta.manifest.variables.filter((v) => v !== varId)]
       : [varId];
     (async () => {
       for (const v of wanted) {
         if (docs[v]) continue;
         const doc = await fetchJson<ValuesDoc>(valuesPath(v), abort.signal);
+        if (abort.signal.aborted) return;
         setDocs((d) => ({ ...d, [v]: doc }));
       }
       if (mapReady && !locators) {
-        setLocators(await fetchJson<Locators>("locators.json", abort.signal));
+        const found = await fetchJson<Locators>("locators.json", abort.signal);
+        if (!abort.signal.aborted) setLocators(found);
       }
     })().catch((e: unknown) => {
-      if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      if (!abort.signal.aborted) setError(message(e));
     });
     return () => abort.abort();
     // Docs and locators already loaded are skipped inside, so they are not dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [core, varId, mapReady]);
+  }, [meta, varId, mapReady]);
 
   const doc = docs[varId];
-  const index = useMemo(() => new Map((core?.units ?? []).map((u, i) => [u.id, i])), [core]);
-  const selected = state.place ? (index.get(state.place) ?? null) : null;
+  const units = meta?.units;
+  const index = meta?.index;
+  const selected = state.place && index ? (index.get(state.place) ?? null) : null;
 
   const painted = useMemo(
-    () => (core && doc ? paintDistricts(doc, state.round, core.units, theme) : null),
-    [core, doc, state.round, theme],
+    () => (units && doc ? paintDistricts(doc, state.round, units, theme) : null),
+    [units, doc, state.round, theme],
   );
 
   const circleMaxPx = mobile ? 10 : 18;
   const symbols = useMemo<FeatureCollection<Point, { r: number }> | null>(() => {
-    if (!core || !doc || state.layer !== "population") return null;
+    if (!units || !doc || state.layer !== "population") return null;
     return {
       type: "FeatureCollection",
-      features: core.units.flatMap((u, i) => {
+      features: units.flatMap((u, i) => {
         const obs = observation(doc, state.round, i);
         if (u.level !== "district" || !u.label || obs.value === null) return [];
         return [
@@ -160,7 +210,7 @@ export default function Explorer() {
         ];
       }),
     };
-  }, [core, doc, state.layer, state.round, circleMaxPx]);
+  }, [units, doc, state.layer, state.round, circleMaxPx]);
 
   const india = useMemo(() => {
     const persons = docs["pop.persons"];
@@ -174,13 +224,13 @@ export default function Explorer() {
   }, [docs]);
 
   const offRound = useMemo(() => {
-    if (!core || !doc) return null;
+    if (!units || !index || !doc) return null;
     const byYear = new Map<number, Set<string>>();
-    core.units.forEach((u, i) => {
+    units.forEach((u, i) => {
       if (u.level !== "district") return;
       const o = observation(doc, state.round, i);
       if (o.status === "absent" || o.year === state.round) return;
-      const parent = core.units[index.get(u.parent ?? "") ?? -1];
+      const parent = units[index.get(u.parent ?? "") ?? -1];
       if (!byYear.has(o.year)) byYear.set(o.year, new Set());
       byYear.get(o.year)?.add(parent?.name ?? "");
     });
@@ -189,30 +239,29 @@ export default function Explorer() {
       .sort(([a], [b]) => a - b)
       .map(([y, names]) => `Counted in ${y}: ${[...names].sort().join(", ")}.`)
       .join(" ");
-  }, [core, doc, index, state.round]);
+  }, [units, doc, index, state.round]);
 
   const rank = useMemo(() => {
-    if (!core || !doc || selected === null || core.units[selected]?.level !== "district")
-      return null;
-    const values = core.units
+    if (!units || !doc || selected === null || units[selected]?.level !== "district") return null;
+    const values = units
       .map((u, i) => ({ u, o: observation(doc, state.round, i), i }))
       .filter((r) => r.u.level === "district" && onScale(varId, r.o))
       .sort((a, b) => (b.o.value as number) - (a.o.value as number));
     const at = values.findIndex((r) => r.i === selected);
     return at < 0 ? null : { rank: at + 1, of: values.length };
-  }, [core, doc, selected, state.round, varId]);
+  }, [units, doc, selected, state.round, varId]);
 
   const choose = useCallback(
     (i: number | null, fly: boolean) => {
-      if (!core) return;
-      const unit = i === null ? null : core.units[i];
+      if (!units) return;
+      const unit = i === null ? null : units[i];
       update({ place: unit?.id ?? null });
       if (unit && fly) {
-        const b = core.bounds.get(unit.id);
+        const b = shapes?.bounds.get(unit.id);
         if (b) setFocus({ bounds: b, key: `${unit.id}-${Date.now()}` });
       }
     },
-    [core, update],
+    [units, shapes, update],
   );
 
   useEffect(() => {
@@ -232,14 +281,6 @@ export default function Explorer() {
       </div>
     );
   }
-  if (!core || !doc || !painted) {
-    return (
-      <div className="grid h-full place-items-center" aria-busy="true">
-        <p className="text-sm text-ink-2">Loading the census data…</p>
-      </div>
-    );
-  }
-
   // Keep India (or the open place) clear of the legend strip, the bottom sheet and the panel.
   const padding: Padding = mobile
     ? {
@@ -251,7 +292,7 @@ export default function Explorer() {
     : { top: 28, right: selected !== null ? 428 : 28, bottom: 28, left: 28 };
 
   let tooltip: TooltipContent | null = null;
-  if (hover && hover.id !== null && !mobile) {
+  if (hover && hover.id !== null && !mobile && meta && index && doc) {
     if (hover.id >= CLAIM_BASE) {
       tooltip = {
         title: "Territory claimed by India",
@@ -261,11 +302,11 @@ export default function Explorer() {
         extra: "The census could not count this territory, so the map shows no figure here.",
       };
     } else {
-      const unit = core.units[hover.id];
-      const parent = core.units[index.get(unit.parent ?? "") ?? -1];
+      const unit = meta.units[hover.id];
+      const parent = meta.units[index.get(unit.parent ?? "") ?? -1];
       const o = observation(doc, state.round, hover.id);
       const shown = onScale(varId, o);
-      const note = o.notes[0] ? core.notes[o.notes[0]]?.summary : null;
+      const note = o.notes[0] ? meta.notes[o.notes[0]]?.summary : null;
       tooltip = {
         title: `${unit.name} · ${parent?.name ?? ""}`,
         value: o.value !== null ? formatVar(varId, o.value) : null,
@@ -284,7 +325,13 @@ export default function Explorer() {
     }
   }
 
-  const bundle = { units: core.units, docs, notes: core.notes, sources: core.sources, locators };
+  const bundle = meta && {
+    units: meta.units,
+    docs,
+    notes: meta.notes,
+    sources: meta.sources,
+    locators,
+  };
   const mapLabel = `Map of India by district: ${VAR_TITLE[varId].toLowerCase()} in ${state.round}. The table view lists the same figures.`;
 
   return (
@@ -292,7 +339,7 @@ export default function Explorer() {
       <TopBar
         layer={state.layer}
         onLayer={(layer) => update({ layer })}
-        units={core.units}
+        units={units ?? []}
         onPick={(i) => choose(i, true)}
         view={state.view}
         onView={(view) => update({ view })}
@@ -305,32 +352,46 @@ export default function Explorer() {
         className={`relative min-h-0 flex-1 overflow-hidden ${selected !== null ? "panel-open" : ""}`}
         style={{ background: "var(--map-water)" }}
       >
-        <MapView
-          geometry={core.geometry}
-          claims={core.manifest.geometry.claims}
-          theme={theme}
-          paints={painted.paints}
-          symbols={symbols}
-          selected={selected}
-          focus={focus}
-          maxZoom={core.manifest.geometry.maxZoom}
-          padding={padding}
-          reducedMotion={reducedMotion}
-          label={mapLabel}
-          onHover={setHover}
-          onSelect={(i) => choose(i, false)}
-          onReady={onMapReady}
-        />
-        {state.view === "table" && (
+        {meta && (
+          <MapView
+            geometry={shapes?.geometry ?? null}
+            claims={meta.manifest.geometry.claims}
+            theme={theme}
+            paints={painted?.paints ?? null}
+            symbols={symbols}
+            selected={selected}
+            focus={focus}
+            maxZoom={meta.manifest.geometry.maxZoom}
+            padding={padding}
+            reducedMotion={reducedMotion}
+            label={mapLabel}
+            onHover={setHover}
+            onSelect={(i) => choose(i, false)}
+            onReady={onMapReady}
+          />
+        )}
+        {state.view === "map" && (!mapReady || detailFailed) && (
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-3">
+            <p
+              role="status"
+              className="rounded-full bg-surface/95 px-3 py-1.5 text-xs text-ink-2 shadow-[var(--shadow-float)]"
+            >
+              {mapReady
+                ? "The detailed district shapes could not be loaded. The map shows simplified shapes; the figures are not affected."
+                : "Loading the district map…"}
+            </p>
+          </div>
+        )}
+        {state.view === "table" && units && doc && painted && (
           <TableView
             doc={doc}
-            units={core.units}
+            units={units}
             round={state.round}
             paints={painted.paints}
             onSelect={(i) => choose(i, false)}
           />
         )}
-        {state.view === "map" && (
+        {state.view === "map" && painted && (
           <div
             className={
               mobile
@@ -360,7 +421,7 @@ export default function Explorer() {
             bounds={{ width: size.width - (selected !== null ? 400 : 0), height: size.height }}
           />
         )}
-        {selected !== null && (
+        {selected !== null && bundle && painted && meta && (
           <PlacePanel
             bundle={bundle}
             unitIndex={selected}
@@ -369,7 +430,7 @@ export default function Explorer() {
             theme={theme}
             paint={painted.paints.get(selected)}
             rank={rank}
-            approximateNote={core.manifest.attribution.approximateNote}
+            approximateNote={meta.manifest.attribution.approximateNote}
             mobile={mobile}
             onClose={() => update({ place: null })}
           />
@@ -381,8 +442,8 @@ export default function Explorer() {
         india={india}
         compact={mobile}
       />
-      {sourcesOpen && (
-        <SourcesPanel sources={core.sources} manifest={core.manifest} onClose={closeSources} />
+      {sourcesOpen && meta && (
+        <SourcesPanel sources={meta.sources} manifest={meta.manifest} onClose={closeSources} />
       )}
     </div>
   );

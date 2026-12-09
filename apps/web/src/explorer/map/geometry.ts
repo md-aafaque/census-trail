@@ -30,7 +30,42 @@ export interface MapGeometry {
 
 type UnitObject = GeometryObject<{ id: string }>;
 
+/** Build the map features at once (the overview: small). */
 export function buildGeometry(topology: Topology, units: Unit[], claims: string[]): MapGeometry {
+  const steps = build(topology, units, claims);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/**
+ * Build the map features in steps, giving the page a turn between them, so that decoding the
+ * detail never freezes the map the reader is already using.
+ */
+export async function buildGeometryInSteps(
+  topology: Topology,
+  units: Unit[],
+  claims: string[],
+): Promise<MapGeometry> {
+  const steps = build(topology, units, claims);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+    await yieldToPage();
+  }
+}
+
+function yieldToPage(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return scheduler?.yield ? scheduler.yield() : new Promise((done) => setTimeout(done, 0));
+}
+
+function* build(
+  topology: Topology,
+  units: Unit[],
+  claims: string[],
+): Generator<void, MapGeometry, void> {
   const index = new Map(units.map((u, i) => [u.id, i]));
   const unitsObject = topology.objects.units as GeometryCollection<{ id: string }>;
   const linesObject = topology.objects.lines as GeometryCollection<{ id: string }>;
@@ -52,6 +87,7 @@ export function buildGeometry(topology: Topology, units: Unit[], claims: string[
       UnitProps
     >;
   });
+  yield;
 
   const kindOf = (g: GeometryObject) => props(g as UnitObject);
   const lineFeature = (geometry: MultiLineString): Feature<MultiLineString> => ({
@@ -63,14 +99,17 @@ export function buildGeometry(topology: Topology, units: Unit[], claims: string[
   const districtLines = mesh(topology, unitsObject, (a, b) => {
     return a !== b && kindOf(a).kind === "district" && kindOf(b).kind === "district";
   });
+  yield;
   const stateLines = mesh(topology, unitsObject, (a, b) => {
     const pa = kindOf(a);
     const pb = kindOf(b);
     return a !== b && pa.kind === "district" && pb.kind === "district" && pa.state !== pb.state;
   });
+  yield;
   const claimLimit = mesh(topology, unitsObject, (a, b) => {
     return a !== b && (kindOf(a).kind === "claim") !== (kindOf(b).kind === "claim");
   });
+  yield;
 
   const lines = feature(topology, linesObject) as FeatureCollection<Geometry, { id: string }>;
   const line = (id: string): Feature<Geometry> => {

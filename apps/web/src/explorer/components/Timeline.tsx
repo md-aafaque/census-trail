@@ -68,6 +68,8 @@ export function Timeline({ round, onRound, india, compact }: Props) {
     go(Math.round(t * (ROUNDS.length - 1)));
   };
 
+  // Before India's totals have loaded, the sparkline and total are left blank, never "No total".
+  const loaded = india.size > 0;
   const total = india.get(round);
   const max = Math.max(...[...india.values()].map((v) => v.value ?? 0));
   const caveat = total?.flags.includes("partial-coverage")
@@ -120,7 +122,7 @@ export function Timeline({ round, onRound, india, compact }: Props) {
         </div>
       </div>
       <div className="min-w-0 flex-1 px-2">
-        {!compact && (
+        {!compact && loaded && (
           <svg
             className="block h-[30px] w-full overflow-visible"
             viewBox="0 0 1000 30"
@@ -190,7 +192,11 @@ export function Timeline({ round, onRound, india, compact }: Props) {
         <div className="w-56 shrink-0">
           <div className="text-xs text-ink-3">India, {round}</div>
           <div className="text-sm font-semibold">
-            {total?.value != null ? `${formatNumber(total.value, 0)} people` : "No total"}
+            {!loaded
+              ? "\u00a0"
+              : total?.value != null
+                ? `${formatNumber(total.value, 0)} people`
+                : "No total"}
           </div>
           {caveat && (
             <div className="text-xs text-ink-3">{caveat}: see India in the place panel</div>

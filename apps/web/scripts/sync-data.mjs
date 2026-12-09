@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BUNDLE = "india-web@0.1.0";
+const BUNDLE = "india-web@0.2.0";
 const here = dirname(fileURLToPath(import.meta.url));
 const publicData = join(here, "..", "public", "data");
 

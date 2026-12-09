@@ -1,20 +1,27 @@
 "use client";
 
 /**
- * The map: MapLibre with our own layers (ADR-0015). Years cross-fade: the new colours fade in on
- * a top layer over the old ones, then settle into the bottom layer. With reduced motion, changes
- * are instant.
+ * The map: MapLibre with our own layers (ADR-0015). It starts as soon as it mounts, with the
+ * basemap alone; the district shapes arrive later (the overview, then the detail) and are swapped
+ * in without touching the colours. Years cross-fade: the new colours fade in on a top layer over
+ * the old ones, then settle into the bottom layer. With reduced motion, changes are instant.
  */
-import { addProtocol, Map as MapLibreMap, setWorkerUrl, type MapMouseEvent } from "maplibre-gl";
+import {
+  addProtocol,
+  Map as MapLibreMap,
+  prewarm,
+  setWorkerUrl,
+  type MapMouseEvent,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeatureCollection, Point } from "geojson";
 import { palette, type Theme } from "@/design/palette";
 import type { UnitPaint } from "../paint";
 import { CLAIM_BASE, type MapGeometry } from "./geometry";
 import { drawMapImage, MAP_IMAGES } from "./images";
-import { buildStyle, themePaint, YEAR_FADE_MS } from "./style";
+import { buildStyle, GEOMETRY_SOURCES, INDIA_BOUNDS, themePaint, YEAR_FADE_MS } from "./style";
 
 export const WORKER_URL = "/vendor/maplibre-gl-worker.mjs";
 
@@ -23,8 +30,13 @@ function ensureGlobals() {
   if (globalsReady) return;
   setWorkerUrl(WORKER_URL);
   addProtocol("pmtiles", new Protocol().tile);
+  // Start MapLibre's workers now, while the data is still arriving, not when the map is made.
+  prewarm();
   globalsReady = true;
 }
+
+// This module loads only in the browser, and early (ExplorerLoader starts it).
+if (typeof window !== "undefined") ensureGlobals();
 
 export interface Padding {
   top: number;
@@ -41,10 +53,12 @@ export interface HoverInfo {
 }
 
 interface Props {
-  geometry: MapGeometry;
+  /** The shapes to draw: null until the overview has loaded, then the overview, then the detail. */
+  geometry: MapGeometry | null;
   claims: string[];
   theme: Theme;
-  paints: Map<number, UnitPaint>;
+  /** Each district's colour and pattern: null until the values have loaded. */
+  paints: Map<number, UnitPaint> | null;
   symbols: FeatureCollection<Point, { r: number }> | null;
   selected: number | null;
   /** When set, the map flies to these bounds (a place picked in search or the table). */
@@ -55,8 +69,14 @@ interface Props {
   label: string;
   onHover: (info: HoverInfo) => void;
   onSelect: (id: number | null) => void;
-  /** Called once, when the first full view (data and basemap) has been drawn. */
+  /** Called once, when the first full view (shapes, colours and basemap) has been drawn. */
   onReady: () => void;
+}
+
+type GeoJSONSetter = { setData?: (data: unknown) => void } | undefined;
+
+function setSourceData(map: MapLibreMap, source: string, data: unknown) {
+  (map.getSource(source) as GeoJSONSetter)?.setData?.(data);
 }
 
 /** What is on screen now, and the fade in progress (if any). */
@@ -112,9 +132,13 @@ function applyPaints(
 }
 
 function applySymbols(map: MapLibreMap, symbols: Props["symbols"]) {
-  const source = map.getSource("symbols") as { setData?: (data: unknown) => void } | undefined;
-  source?.setData?.(symbols ?? { type: "FeatureCollection", features: [] });
+  setSourceData(map, "symbols", symbols ?? { type: "FeatureCollection", features: [] });
   map.setLayoutProperty("symbols", "visibility", symbols ? "visible" : "none");
+}
+
+function applyGeometry(map: MapLibreMap, geometry: MapGeometry) {
+  for (const [source, key] of GEOMETRY_SOURCES) setSourceData(map, source, geometry[key]);
+  setSourceData(map, "labels", geometry.labels);
 }
 
 function paintClaims(map: MapLibreMap, claims: string[], theme: Theme) {
@@ -130,7 +154,14 @@ function paintClaims(map: MapLibreMap, claims: string[], theme: Theme) {
 export default function MapView(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  /** The style has loaded: layers and sources exist. */
   const ready = useRef(false);
+  /** Shapes, and colours, have been handed to the map at least once. */
+  const shaped = useRef(false);
+  const painted = useRef(false);
+  /** The shapes the map's sources hold now, so the same shapes are never sent twice. */
+  const shown = useRef<MapGeometry | null>(null);
+  const armed = useRef(false);
   const latest = useRef(props);
   const fade = useRef<FadeState>({ paints: null, pending: null });
   const hovered = useRef<number | null>(null);
@@ -141,15 +172,51 @@ export default function MapView(props: Props) {
     latest.current = props;
   });
 
+  /** Once shapes and colours are both in, report the first idle frame as the map being ready. */
+  const armReady = useCallback((map: MapLibreMap) => {
+    if (armed.current || !shaped.current || !painted.current) return;
+    armed.current = true;
+    map.once("idle", () => {
+      performance.mark("popmap:map-ready");
+      setDrawn(true);
+      latest.current.onReady();
+    });
+  }, []);
+
+  /** Hand new shapes to the map; the first time, also fit India and colour everything. */
+  const takeGeometry = useCallback(
+    (map: MapLibreMap, geometry: MapGeometry) => {
+      if (geometry !== shown.current) {
+        applyGeometry(map, geometry);
+        shown.current = geometry;
+      }
+      if (shaped.current) return;
+      shaped.current = true;
+      const current = latest.current;
+      if (current.selected === null) {
+        map.fitBounds(geometry.bounds, { padding: current.padding, animate: false });
+      }
+      paintClaims(map, current.claims, current.theme);
+      if (current.paints) {
+        applyPaints(map, fade.current, current.paints, true);
+        painted.current = true;
+      }
+      armReady(map);
+    },
+    [armReady],
+  );
+
   // Create the map once.
   useEffect(() => {
     if (!container.current) return;
     ensureGlobals();
     const p = latest.current;
+    // Shapes already in hand go into the style itself, so MapLibre tiles them only once.
+    shown.current = p.geometry;
     const map = new MapLibreMap({
       container: container.current,
       style: buildStyle(p.theme, p.geometry),
-      bounds: p.geometry.bounds,
+      bounds: p.geometry?.bounds ?? INDIA_BOUNDS,
       fitBoundsOptions: { padding: p.padding },
       minZoom: 2.5,
       maxZoom: p.maxZoom,
@@ -196,24 +263,15 @@ export default function MapView(props: Props) {
     map.on("load", () => {
       performance.mark("popmap:map-loaded");
       const current = latest.current;
-      // The container has its final size now: fit India again unless a place is open.
+      // The container has its final size now.
       map.resize();
-      if (current.selected === null) {
-        map.fitBounds(current.geometry.bounds, { padding: current.padding, animate: false });
-      }
-      paintClaims(map, current.claims, current.theme);
       ready.current = true;
-      applyPaints(map, fade.current, current.paints, true);
+      if (current.geometry) takeGeometry(map, current.geometry);
       applySymbols(map, current.symbols);
       if (current.selected !== null) {
         map.setFeatureState({ source: "units", id: current.selected }, { selected: true });
         selectedRef.current = current.selected;
       }
-      map.once("idle", () => {
-        performance.mark("popmap:map-ready");
-        setDrawn(true);
-        latest.current.onReady();
-      });
     });
 
     const unitAt = (e: MapMouseEvent): number | null => {
@@ -246,17 +304,30 @@ export default function MapView(props: Props) {
 
     return () => {
       ready.current = false;
+      shaped.current = false;
+      painted.current = false;
+      armed.current = false;
+      shown.current = null;
       window.clearTimeout(fold);
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [takeGeometry]);
 
-  // Year, layer or theme changed: new colours.
+  // The overview, then the detail: same features, finer shapes. Colours stay as they are.
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready.current) applyPaints(map, fade.current, props.paints, props.reducedMotion);
-  }, [props.paints, props.reducedMotion]);
+    if (map && ready.current && props.geometry) takeGeometry(map, props.geometry);
+  }, [props.geometry, takeGeometry]);
+
+  // Year, layer or theme changed: new colours. The first colours appear at once.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready.current || !shaped.current || !props.paints) return;
+    applyPaints(map, fade.current, props.paints, props.reducedMotion || !painted.current);
+    painted.current = true;
+    armReady(map);
+  }, [props.paints, props.reducedMotion, armReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -295,11 +366,11 @@ export default function MapView(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !props.focus) return;
-    // Before the map has loaded (a place opened from a link) there is nothing to animate from.
+    // Before the map has drawn (a place opened from a link) there is nothing to animate from.
     map.fitBounds(props.focus.bounds, {
       padding: latest.current.padding,
       maxZoom: 8,
-      duration: latest.current.reducedMotion || !ready.current ? 0 : 800,
+      duration: latest.current.reducedMotion || !armed.current ? 0 : 800,
     });
   }, [props.focus]);
 

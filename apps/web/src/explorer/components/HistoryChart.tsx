@@ -137,7 +137,22 @@ export function HistoryChart({ doc, unitIndex, round, theme, width, height, form
         );
       })}
       {last !== null && last !== undefined && (
-        <text x={x(now) + 9} y={y(last) + 4} className="fill-ink text-xs font-semibold">
+        // Beside the last census (the chart keeps a margin for it); above any other point, so
+        // it never sits on the later ones, or below when the point is at the top.
+        <text
+          x={now === ROUNDS.length - 1 ? x(now) + 9 : x(now)}
+          y={
+            now === ROUNDS.length - 1
+              ? y(last) + 4
+              : y(last) - 10 >= 4
+                ? y(last) - 10
+                : y(last) + 18
+          }
+          textAnchor={now === ROUNDS.length - 1 ? "start" : "middle"}
+          className="fill-ink stroke-surface text-xs font-semibold"
+          strokeWidth={3}
+          paintOrder="stroke"
+        >
           {format(last)}
         </text>
       )}

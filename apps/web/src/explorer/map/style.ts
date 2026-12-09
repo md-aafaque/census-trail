@@ -5,6 +5,7 @@
  */
 import type { FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { palette, type Theme } from "@/design/palette";
+import type { FeatureCollection } from "geojson";
 import type { MapGeometry } from "./geometry";
 
 /** South Asia in detail (zoom 6–10), and a wider area at low zoom so a wide screen shows real land and sea. */
@@ -12,7 +13,20 @@ export const BASEMAP_URL = "pmtiles:///data/basemap/south-asia.pmtiles";
 export const BASEMAP_WIDE_URL = "pmtiles:///data/basemap/wide.pmtiles";
 export const BASEMAP_SPLIT_ZOOM = 6;
 export const GLYPHS_URL = "/glyphs/{fontstack}/{range}.pbf";
+/** India with its claims (the bundle's bounding box), for the camera before the shapes arrive. */
+export const INDIA_BOUNDS: [number, number, number, number] = [68.19, 6.76, 97.42, 37.08];
+const NOTHING: FeatureCollection = { type: "FeatureCollection", features: [] };
 export const YEAR_FADE_MS = 450;
+
+/** Map sources drawn from the bundle's shapes, and the part of MapGeometry each one shows. */
+export const GEOMETRY_SOURCES = [
+  ["units", "units"],
+  ["district-lines", "districtLines"],
+  ["state-lines", "stateLines"],
+  ["claim-limit", "claimLimit"],
+  ["coast", "coast"],
+  ["land-border", "landBorder"],
+] as const satisfies readonly (readonly [string, keyof MapGeometry])[];
 
 export const BASEMAP_ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>';
@@ -50,7 +64,8 @@ const byState = (key: string, on: number, off = 0) => [
 
 const patternOpacity = (name: string) => ["case", ["==", ["feature-state", "pat"], name], 1, 0];
 
-export function buildStyle(theme: Theme, geometry: MapGeometry): StyleSpecification {
+/** The style; with no geometry yet, our sources start empty and the basemap loads alone. */
+export function buildStyle(theme: Theme, geometry: MapGeometry | null): StyleSpecification {
   const p = themePaint(theme);
   const { map } = palette[theme];
   const unitsFill = (key: "c0" | "c1", opacity: number): LayerSpecification => ({
@@ -252,14 +267,14 @@ export function buildStyle(theme: Theme, geometry: MapGeometry): StyleSpecificat
       "basemap-wide": { type: "vector", url: BASEMAP_WIDE_URL, attribution: BASEMAP_ATTRIBUTION },
       // Both carry the credit: only sources drawn at the current zoom are credited.
       basemap: { type: "vector", url: BASEMAP_URL, attribution: BASEMAP_ATTRIBUTION },
-      units: { type: "geojson", data: geometry.units, tolerance: 0.2 },
-      "district-lines": { type: "geojson", data: geometry.districtLines, tolerance: 0.2 },
-      "state-lines": { type: "geojson", data: geometry.stateLines, tolerance: 0.2 },
-      "claim-limit": { type: "geojson", data: geometry.claimLimit, tolerance: 0.2 },
-      coast: { type: "geojson", data: geometry.coast, tolerance: 0.2 },
-      "land-border": { type: "geojson", data: geometry.landBorder, tolerance: 0.2 },
+      ...Object.fromEntries(
+        GEOMETRY_SOURCES.map(([source, key]) => [
+          source,
+          { type: "geojson", data: geometry?.[key] ?? NOTHING, tolerance: 0.2 },
+        ]),
+      ),
       symbols: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-      labels: { type: "geojson", data: geometry.labels },
+      labels: { type: "geojson", data: geometry?.labels ?? NOTHING },
     },
     layers,
   };

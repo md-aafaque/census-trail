@@ -93,8 +93,9 @@ export function Search({
           onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           onKeyDown={onKey}
+          disabled={units.length === 0}
           placeholder="Search a district or state"
-          className="w-full bg-transparent text-ink outline-none placeholder:text-ink-3"
+          className="w-full bg-transparent text-ink outline-none placeholder:text-ink-3 disabled:cursor-wait"
         />
       </label>
       {open && matches.length > 0 && (

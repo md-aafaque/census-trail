@@ -7,6 +7,17 @@
  */
 
 export const DATA_BASE = "/data/india-web";
+/** The detailed shapes, and the coarser overview drawn first (bundle 0.2.0 and later). */
+export const DETAIL_FILE = "geo.topo.json";
+export const OVERVIEW_FILE = "geo-overview.topo.json";
+/** What the first view needs, besides the values of the layer shown. */
+export const FIRST_VIEW_FILES = [
+  "manifest.json",
+  "units.json",
+  "notes.json",
+  "sources.json",
+  OVERVIEW_FILE,
+] as const;
 
 export interface Manifest {
   bundle: string;
@@ -20,6 +31,7 @@ export interface Manifest {
     claims: string[];
     maxZoom: number;
     simplifyMetres: number;
+    overview: { file: string; simplifyMetres: number };
   };
   attribution: { boundaries: string; approximateNote: string; land: string };
   files: Record<string, { sha256: string; bytes: number; gzipBytes: number }>;
@@ -154,7 +166,24 @@ function absent(round: number): Observation {
   };
 }
 
+declare global {
+  interface Window {
+    /** Downloads the page started while its HTML was parsed (early-data.ts), by path. */
+    __popmapEarly?: Record<string, Promise<unknown>>;
+  }
+}
+
+/** A download the page already started for this path, if any; each is used once. */
+function takeEarly(path: string): Promise<unknown> | undefined {
+  const early = typeof window === "undefined" ? undefined : window.__popmapEarly;
+  const started = early?.[path];
+  if (early && started) delete early[path];
+  return started;
+}
+
 export async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const early = takeEarly(path);
+  if (early) return (await early) as T;
   const response = await fetch(`${DATA_BASE}/${path}`, { signal });
   if (!response.ok) throw new Error(`Could not load ${path} (HTTP ${response.status})`);
   return (await response.json()) as T;
