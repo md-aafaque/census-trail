@@ -128,12 +128,17 @@ export function PlacePanel(props: Props) {
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {obs.valueClass && (
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-line-strong pl-1.5 pr-2 text-xs text-ink-2">
-              <span
-                aria-hidden="true"
-                className="h-3 w-3 rounded-[3px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
-                style={{ background: props.paint?.colour }}
-              />
+            <span
+              className={`inline-flex h-6 items-center gap-1.5 rounded-full border border-line-strong pr-2 text-xs text-ink-2 ${props.paint ? "pl-1.5" : "pl-2"}`}
+            >
+              {/* The swatch matches the place's colour on the map; India and states have none. */}
+              {props.paint && (
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-3 rounded-[3px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+                  style={{ background: props.paint.colour }}
+                />
+              )}
               {kindOfFigure(obs.valueClass, doc.derived)}
             </span>
           )}

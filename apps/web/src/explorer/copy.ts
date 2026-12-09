@@ -105,6 +105,13 @@ export const METHOD_TEXT: Record<string, string> = {
     "Average yearly change worked out from the census's comparable growth figure.",
 };
 
+/** The same reasons, short enough for a table cell. */
+export const NO_FIGURE_SHORT: Record<string, string> = {
+  "not-available": "No census figure",
+  "not-applicable": "Not comparable",
+  absent: "No figure",
+};
+
 export const NO_FIGURE_TEXT: Record<string, string> = {
   "not-available": "No census figure for this place in this year.",
   "not-applicable": "No figure: it would not be comparable. See the note.",

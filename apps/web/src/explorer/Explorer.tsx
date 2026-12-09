@@ -366,7 +366,9 @@ export default function Explorer() {
             reducedMotion={reducedMotion}
             label={mapLabel}
             onHover={setHover}
-            onSelect={(i) => choose(i, false)}
+            // On a phone the sheet covers the map's foot, so the map brings the place into view;
+            // on a wide screen the map stays as it is (spec F-01).
+            onSelect={(i) => choose(i, mobile)}
             onReady={onMapReady}
           />
         )}
@@ -440,6 +442,7 @@ export default function Explorer() {
         round={state.round}
         onRound={(round) => update({ round })}
         india={india}
+        onIndia={() => choose(units?.findIndex((u) => u.level === "country") ?? null, false)}
         compact={mobile}
       />
       {sourcesOpen && meta && (

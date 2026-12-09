@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { kindOfFigure, VAR_LEGEND_UNIT, VAR_TITLE } from "../copy";
+import { useMemo, useState, type MouseEvent } from "react";
+import { kindOfFigure, NO_FIGURE_SHORT, VAR_LEGEND_UNIT, VAR_TITLE } from "../copy";
 import { observation, type Unit, type ValuesDoc } from "../data";
 import { formatVar } from "../format";
-import type { UnitPaint } from "../paint";
+import { onScale, type UnitPaint } from "../paint";
 
 interface Props {
   doc: ValuesDoc;
@@ -21,16 +21,31 @@ function fold(text: string): string {
     .toLowerCase();
 }
 
-/** The table twin of the map: the same variable, year and figures, for every district. */
+/**
+ * The table twin of the map: the same variable, year and figures, for every district. Ranks
+ * count only the figures on the map's scale, as the place panel does: growth over an interval far
+ * from ten years has no rank, and says how long its interval is.
+ */
 export function TableView({ doc, units, round, paints, onSelect }: Props) {
   const [filter, setFilter] = useState("");
   const [descending, setDescending] = useState(true);
   const rows = useMemo(() => {
     const states = new Map(units.filter((u) => u.level === "state").map((u) => [u.id, u.name]));
-    return units
+    const list = units
       .map((u, index) => ({ u, index, obs: observation(doc, round, index) }))
       .filter((r) => r.u.level === "district")
-      .map((r) => ({ ...r, state: states.get(r.u.parent ?? "") ?? "" }));
+      .map((r) => ({
+        ...r,
+        state: states.get(r.u.parent ?? "") ?? "",
+        ranked: onScale(doc.var, r.obs),
+        notes: new Set([...r.obs.notes, ...r.u.notes]).size,
+        rank: null as number | null,
+      }));
+    const ranked = list
+      .filter((r) => r.ranked)
+      .sort((a, b) => (b.obs.value as number) - (a.obs.value as number));
+    ranked.forEach((r, i) => (r.rank = i + 1));
+    return list;
   }, [doc, units, round]);
   const shown = useMemo(() => {
     const q = fold(filter.trim());
@@ -43,6 +58,12 @@ export function TableView({ doc, units, round, paints, onSelect }: Props) {
       return descending ? bv - av : av - bv;
     });
   }, [rows, filter, descending]);
+  const open = (index: number) => (e: MouseEvent) => {
+    e.stopPropagation();
+    onSelect(index);
+  };
+  const cell = "border-b border-line px-3 py-2";
+  const head = "border-b border-line-strong px-3 py-2.5 font-semibold";
 
   return (
     <section
@@ -71,19 +92,19 @@ export function TableView({ doc, units, round, paints, onSelect }: Props) {
         <table className="mt-3 w-full border-collapse overflow-hidden rounded-xl border border-line bg-surface text-sm">
           <thead>
             <tr className="bg-sunken text-left text-xs text-ink-2">
-              <th scope="col" className="border-b border-line-strong px-3 py-2.5 font-semibold">
+              <th scope="col" className={`${head} w-14 text-right`}>
+                Rank
+              </th>
+              <th scope="col" className={head}>
                 District
               </th>
-              <th
-                scope="col"
-                className="hidden border-b border-line-strong px-3 py-2.5 font-semibold sm:table-cell"
-              >
+              <th scope="col" className={`${head} hidden sm:table-cell`}>
                 State
               </th>
               <th
                 scope="col"
                 aria-sort={descending ? "descending" : "ascending"}
-                className="border-b border-line-strong px-3 py-2.5 text-right font-semibold"
+                className={`${head} text-right`}
               >
                 <button
                   type="button"
@@ -93,43 +114,48 @@ export function TableView({ doc, units, round, paints, onSelect }: Props) {
                   {VAR_TITLE[doc.var]} {descending ? "↓" : "↑"}
                 </button>
               </th>
-              <th
-                scope="col"
-                className="hidden border-b border-line-strong px-3 py-2.5 font-semibold md:table-cell"
-              >
+              <th scope="col" className={`${head} hidden md:table-cell`}>
                 Kind of figure
+              </th>
+              <th scope="col" className={`${head} hidden text-right md:table-cell`}>
+                Notes
               </th>
             </tr>
           </thead>
           <tbody>
-            {shown.map(({ u, index, obs, state }) => (
-              <tr
-                key={u.id}
-                className="cursor-pointer hover:bg-sunken"
-                onClick={() => onSelect(index)}
-              >
-                <td className="border-b border-line px-3 py-2 font-medium">
-                  <button
-                    type="button"
-                    onClick={() => onSelect(index)}
-                    className="text-left hover:underline"
-                  >
+            {shown.map(({ u, index, obs, state, rank, notes }) => (
+              <tr key={u.id} className="cursor-pointer hover:bg-sunken" onClick={open(index)}>
+                <td className={`${cell} text-right text-ink-2`}>{rank ?? "–"}</td>
+                <td className={`${cell} font-medium`}>
+                  <button type="button" onClick={open(index)} className="text-left hover:underline">
                     {u.name}
                   </button>
                 </td>
-                <td className="hidden border-b border-line px-3 py-2 text-ink-2 sm:table-cell">
-                  {state}
+                <td className={`${cell} hidden text-ink-2 sm:table-cell`}>{state}</td>
+                <td className={`${cell} text-right`}>
+                  {obs.value === null ? (
+                    <span className="text-ink-2">{NO_FIGURE_SHORT[obs.status]}</span>
+                  ) : (
+                    <>
+                      {formatVar(doc.var, obs.value)}
+                      {rank === null && obs.baseYear !== null && (
+                        <span className="block text-xs text-ink-3">
+                          over {obs.year - obs.baseYear} years ({obs.baseYear}–{obs.year})
+                        </span>
+                      )}
+                    </>
+                  )}
                 </td>
-                <td className="border-b border-line px-3 py-2 text-right">
-                  {obs.value !== null ? formatVar(doc.var, obs.value) : "No figure"}
-                </td>
-                <td className="hidden border-b border-line px-3 py-2 text-ink-2 md:table-cell">
+                <td className={`${cell} hidden text-ink-2 md:table-cell`}>
                   <span
                     aria-hidden="true"
                     className="mr-2 inline-block h-3 w-3 rounded-[3px] align-[-1px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
                     style={{ background: paints.get(index)?.colour }}
                   />
                   {obs.valueClass ? kindOfFigure(obs.valueClass, doc.derived) : "No figure"}
+                </td>
+                <td className={`${cell} hidden text-right text-ink-2 md:table-cell`}>
+                  {notes || "–"}
                 </td>
               </tr>
             ))}

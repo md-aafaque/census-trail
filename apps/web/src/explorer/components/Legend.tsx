@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { circleRadiusPx, scales } from "@/design/scales";
 import type { Theme } from "@/design/palette";
 import { legendClassLine, VAR_LEGEND_UNIT, VAR_TITLE, type GrowthMeasure } from "../copy";
@@ -156,8 +157,10 @@ export function noFigureLabel(facts: PaintFacts): string {
 
 export function Legend(props: Props) {
   const { varId, round, facts, compact } = props;
+  const [open, setOpen] = useState(false);
   const title = `${VAR_TITLE[varId]}, ${round}`;
   const isSymbols = !scales[varId];
+  const full = !compact || open;
   const keys = (
     <ul className="mt-2 grid gap-1.5 text-xs text-ink-2">
       <li className="flex items-center gap-2">
@@ -170,7 +173,7 @@ export function Legend(props: Props) {
           Census office estimate (not counted)
         </li>
       )}
-      {!compact && (
+      {full && (
         <li className="flex items-center gap-2">
           <Swatch kind="limit" />
           Limit of census enumeration
@@ -178,39 +181,104 @@ export function Legend(props: Props) {
       )}
     </ul>
   );
+  const growthSwitch = props.growth && (
+    <div
+      role="radiogroup"
+      aria-label="Growth measure"
+      className="mt-2 inline-flex rounded-lg border border-line bg-sunken p-0.5"
+    >
+      {(["interval", "annual"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={props.growth === m}
+          onClick={() => props.onGrowth(m)}
+          className={`rounded-md px-2 text-xs ${compact ? "h-9" : "h-7"} ${props.growth === m ? "bg-surface text-ink shadow-[0_0_0_1px_var(--line-strong)]" : "text-ink-2"}`}
+        >
+          {m === "interval" ? "Per census interval" : "Per year"}
+        </button>
+      ))}
+    </div>
+  );
+  const direction = varId.startsWith("growth") ? (
+    <div className="flex justify-between text-xs text-ink-3">
+      <span>← decline</span>
+      <span>growth →</span>
+    </div>
+  ) : varId.startsWith("sex_ratio") ? (
+    <div className="flex justify-between text-xs text-ink-3">
+      <span>← fewer females</span>
+      <span>more females →</span>
+    </div>
+  ) : null;
+  const footer = (
+    <>
+      {props.offRound && <p className="mt-2 text-xs text-ink-2">{props.offRound}</p>}
+      <p className="mt-2.5 border-t border-line pt-2 text-xs text-ink-3">
+        {legendClassLine(round)}
+        <br />
+        2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
+      </p>
+    </>
+  );
   if (compact) {
+    // A strip over the map's foot; "Key" opens the whole legend in place.
     return (
       <section
         aria-label="Legend"
-        className="pointer-events-auto rounded-xl border border-line bg-surface px-3 pb-2 pt-2.5 shadow-[var(--shadow-float)]"
+        className="pointer-events-auto max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface px-3 pb-2 pt-2.5 shadow-[var(--shadow-float)]"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-semibold">{title}</h2>
-          <button
-            type="button"
-            onClick={props.onInfo}
-            className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-ink-2"
-            aria-label="About this layer and its sources"
-          >
-            <Icon name="info" size={16} />
-          </button>
+          <div className="-mr-1 flex items-center">
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              className="h-9 rounded-lg px-2 text-xs font-medium text-ink-2"
+            >
+              {open ? "Hide key" : "Key"}
+            </button>
+            <button
+              type="button"
+              onClick={props.onInfo}
+              className="grid h-9 w-9 place-items-center rounded-lg text-ink-2"
+              aria-label="About this layer and its sources"
+            >
+              <Icon name="info" size={16} />
+            </button>
+          </div>
         </div>
+        <p className="text-xs text-ink-2">{VAR_LEGEND_UNIT[varId]}</p>
+        {open && growthSwitch}
         {isSymbols ? (
-          <p className="text-xs text-ink-2">{VAR_LEGEND_UNIT[varId]}</p>
+          open && (
+            <div className="mt-2">
+              <CirclesKey maxPx={props.circleMaxPx} />
+            </div>
+          )
         ) : (
-          <Ramp
-            varId={varId}
-            theme={props.theme}
-            counts={facts.counts}
-            width={316}
-            histogram={false}
-          />
+          <div className="mt-1">
+            <Ramp
+              varId={varId}
+              theme={props.theme}
+              counts={facts.counts}
+              width={316}
+              histogram={open}
+            />
+            {open && direction}
+          </div>
         )}
         {keys}
-        <p className="mt-1.5 text-xs text-ink-3">
-          {round === 2011 ? "Census 2011 counts" : `Census ${round} figures on 2011 districts`} ·
-          boundaries approximate
-        </p>
+        {open ? (
+          footer
+        ) : (
+          <p className="mt-1.5 text-xs text-ink-3">
+            {round === 2011 ? "Census 2011 counts" : `Census ${round} figures on 2011 districts`} ·
+            boundaries approximate
+          </p>
+        )}
       </section>
     );
   }
@@ -231,26 +299,7 @@ export function Legend(props: Props) {
         </button>
       </div>
       <p className="text-xs text-ink-2">{VAR_LEGEND_UNIT[varId]}</p>
-      {props.growth && (
-        <div
-          role="radiogroup"
-          aria-label="Growth measure"
-          className="mt-2 inline-flex rounded-lg border border-line bg-sunken p-0.5"
-        >
-          {(["interval", "annual"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={props.growth === m}
-              onClick={() => props.onGrowth(m)}
-              className={`h-7 rounded-md px-2 text-xs ${props.growth === m ? "bg-surface text-ink shadow-[0_0_0_1px_var(--line-strong)]" : "text-ink-2"}`}
-            >
-              {m === "interval" ? "Per census interval" : "Per year"}
-            </button>
-          ))}
-        </div>
-      )}
+      {growthSwitch}
       <div className="mt-2.5">
         {isSymbols ? (
           <CirclesKey maxPx={props.circleMaxPx} />
@@ -258,25 +307,9 @@ export function Legend(props: Props) {
           <Ramp varId={varId} theme={props.theme} counts={facts.counts} width={304} histogram />
         )}
       </div>
-      {varId.startsWith("growth") && (
-        <div className="flex justify-between text-xs text-ink-3">
-          <span>← decline</span>
-          <span>growth →</span>
-        </div>
-      )}
-      {varId.startsWith("sex_ratio") && (
-        <div className="flex justify-between text-xs text-ink-3">
-          <span>← fewer females</span>
-          <span>more females →</span>
-        </div>
-      )}
+      {direction}
       {keys}
-      {props.offRound && <p className="mt-2 text-xs text-ink-2">{props.offRound}</p>}
-      <p className="mt-2.5 border-t border-line pt-2 text-xs text-ink-3">
-        {legendClassLine(round)}
-        <br />
-        2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
-      </p>
+      {footer}
     </section>
   );
 }

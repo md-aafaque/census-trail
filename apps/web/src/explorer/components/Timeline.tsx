@@ -16,10 +16,12 @@ interface Props {
   onRound: (round: number) => void;
   /** India's population by round, for the sparkline and the readout. */
   india: Map<number, { value: number | null; flags: string[] }>;
+  /** Open India in the place panel, where its notes explain a caveat on the total. */
+  onIndia: () => void;
   compact?: boolean;
 }
 
-export function Timeline({ round, onRound, india, compact }: Props) {
+export function Timeline({ round, onRound, india, onIndia, compact }: Props) {
   const [playing, setPlaying] = useState(false);
   const track = useRef<HTMLDivElement>(null);
   const index = ROUNDS.indexOf(round);
@@ -199,7 +201,17 @@ export function Timeline({ round, onRound, india, compact }: Props) {
                 : "No total"}
           </div>
           {caveat && (
-            <div className="text-xs text-ink-3">{caveat}: see India in the place panel</div>
+            <div className="flex items-center gap-1 text-xs text-ink-3">
+              {caveat}
+              <button
+                type="button"
+                onClick={onIndia}
+                aria-label={`${caveat}: open India's notes`}
+                className="grid h-6 w-6 place-items-center rounded text-ink-2 hover:bg-sunken"
+              >
+                <Icon name="info" size={14} />
+              </button>
+            </div>
           )}
         </div>
       )}
