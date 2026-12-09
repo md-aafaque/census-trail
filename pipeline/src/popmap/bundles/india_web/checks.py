@@ -8,6 +8,9 @@
 - V-WEB-4: units, notes, sources and cell locators are complete and agree with the dataset.
 - V-WEB-5: files stay within the size budget.
 - V-WEB-6: land border and coast together make up India's whole outline.
+- V-WEB-7: the overview (the explorer's first view) is the same coverage drawn coarser: every
+  district and claim once, valid shapes, shared edges, areas close to the published ones, and an
+  outline whose land border and coast add up.
 """
 
 import gzip
@@ -20,8 +23,9 @@ import geopandas as gpd
 import numpy as np
 import polars as pl
 import shapely
+from shapely.geometry.base import BaseGeometry
 
-from popmap.bundles.india_web import COUNTS, GZIP_BUDGET_BYTES
+from popmap.bundles.india_web import COUNTS, GZIP_BUDGET_BYTES, OVERVIEW_GZIP_BUDGET_BYTES
 from popmap.bundles.india_web.codec import decode_object, decode_values
 from popmap.bundles.india_web.data import A02_COLUMNS, unit_order
 from popmap.bundles.india_web.geometry import WEB, Geometry
@@ -40,6 +44,13 @@ FILE = "india-web"
 MAX_AREA_CHANGE_PCT = 2.0  # per shape of 100 km² or more
 MAX_AREA_CHANGE_KM2 = 2.0  # per shape under 100 km²
 LINE_TOLERANCE = 0.005  # land border + coast must equal the outline's length within 0.5%
+# The overview is drawn only at the opening zooms, where a device pixel covers 1.7 km or more.
+# Measured on 2026-12-09: at most 6.7% (shapes of 100 km² or more) and 5.1 km² (smaller ones).
+# These limits guard against a regression; they are not a licence to draw worse.
+OVERVIEW_MAX_AREA_CHANGE_PCT = 8.0
+OVERVIEW_MAX_AREA_CHANGE_KM2 = 8.0
+DETAIL_FILE = "geo.topo.json"
+OVERVIEW_FILE = "geo-overview.topo.json"
 
 
 @dataclass
@@ -60,18 +71,17 @@ def _finding(check: str, area: str, measure: str, diff: float, detail: str) -> F
     return Finding(check, FILE, area, measure, 0, diff, detail)
 
 
-def _topology(b: "Bundle") -> dict[str, Any]:
-    """The topology as written to disk, so the checks prove the serialized file."""
-    parsed: dict[str, Any] = json.loads(b.files["geo.topo.json"])
+def _topology(b: "Bundle", name: str = DETAIL_FILE) -> dict[str, Any]:
+    """A topology as written to disk, so the checks prove the serialized file."""
+    parsed: dict[str, Any] = json.loads(b.files[name])
     return parsed
 
 
-def check_geometry(b: Bundle) -> CheckResult:
-    result = CheckResult("V-WEB-1", "Every district and claim once; valid shapes; shared edges")
-    for problem in b.problems + b.geometry.problems:
-        result.findings.append(_finding(result.check, "*", "build", 0, problem))
-    decoded = decode_object(_topology(b), "units")
-    expected = set(b.geometry.ids)
+def _coverage_findings(
+    result: CheckResult, ids: list[str], decoded: dict[str, BaseGeometry]
+) -> None:
+    """Every expected shape once, each valid, and neighbours sharing identical edges."""
+    expected = set(ids)
     result.compared = len(expected)
     for uid in sorted(expected - set(decoded)):
         result.findings.append(_finding(result.check, uid, "missing", 0, "not in the topology"))
@@ -85,9 +95,16 @@ def check_geometry(b: Bundle) -> CheckResult:
         result.findings.append(
             _finding(result.check, "*", "coverage", 0, "decoded neighbours do not share edges")
         )
+
+
+def check_geometry(b: Bundle) -> CheckResult:
+    result = CheckResult("V-WEB-1", "Every district and claim once; valid shapes; shared edges")
+    for problem in b.problems + b.geometry.problems:
+        result.findings.append(_finding(result.check, "*", "build", 0, problem))
+    _coverage_findings(result, b.geometry.ids, decode_object(_topology(b), "units"))
     result.notes.append(
-        f"{len(b.geometry.topology['arcs'])} arcs; cleaning moved {len(b.geometry.repairs)} "
-        "shapes by at least 0.001 km²"
+        f"{len(b.geometry.detail.topology['arcs'])} arcs; cleaning moved "
+        f"{len(b.geometry.repairs)} shapes by at least 0.001 km²"
     )
     for repair in b.geometry.repairs:
         result.notes.append(
@@ -97,20 +114,24 @@ def check_geometry(b: Bundle) -> CheckResult:
     return result
 
 
-def check_shapes(b: Bundle) -> CheckResult:
-    result = CheckResult("V-WEB-2", "Decoded shapes keep their published area")
-    decoded = decode_object(_topology(b), "units")
+def _area_findings(
+    result: CheckResult,
+    b: Bundle,
+    decoded: dict[str, BaseGeometry],
+    max_pct: float,
+    max_km2: float,
+) -> None:
+    """Each decoded shape's area against the published shape's (equal-area projection)."""
     ids = b.geometry.ids
     before = gpd.GeoSeries(b.geometry.published, crs=WEB).to_crs(EQUAL_AREA).area / 1e6
     after = gpd.GeoSeries([decoded[i] for i in ids], crs="EPSG:4326").to_crs(EQUAL_AREA).area
     after = after / 1e6
     changes = []
     for uid, old, new in zip(ids, before, after, strict=True):
-        result.compared += 1
         diff = new - old
         pct = 100 * diff / old
         changes.append((abs(pct), uid, old, new))
-        too_big = abs(pct) > MAX_AREA_CHANGE_PCT if old >= 100 else abs(diff) > MAX_AREA_CHANGE_KM2
+        too_big = abs(pct) > max_pct if old >= 100 else abs(diff) > max_km2
         if too_big:
             result.findings.append(
                 _finding(result.check, uid, "area", round(diff, 3), f"{old:,.2f} → {new:,.2f} km²")
@@ -122,6 +143,13 @@ def check_shapes(b: Bundle) -> CheckResult:
     )
     for pct, uid, old, new in sorted(changes, reverse=True)[:5]:
         result.notes.append(f"{uid}: {old:,.2f} → {new:,.2f} km² ({pct:.2f}%)")
+
+
+def check_shapes(b: Bundle) -> CheckResult:
+    result = CheckResult("V-WEB-2", "Decoded shapes keep their published area")
+    decoded = decode_object(_topology(b), "units")
+    result.compared = len(b.geometry.ids)
+    _area_findings(result, b, decoded, MAX_AREA_CHANGE_PCT, MAX_AREA_CHANGE_KM2)
     return result
 
 
@@ -253,20 +281,21 @@ def check_references(b: Bundle) -> CheckResult:
 
 def check_sizes(b: Bundle) -> CheckResult:
     result = CheckResult("V-WEB-5", "Files stay within the size budget")
+    budgets = {DETAIL_FILE: GZIP_BUDGET_BYTES, OVERVIEW_FILE: OVERVIEW_GZIP_BUDGET_BYTES}
     for name, data in sorted(b.files.items()):
         result.compared += 1
         packed = len(gzip.compress(data, 9, mtime=0))
         result.notes.append(f"{name}: {len(data):,} bytes, {packed:,} gzipped")
-        if name == "geo.topo.json" and packed > GZIP_BUDGET_BYTES:
+        budget = budgets.get(name)
+        if budget is not None and packed > budget:
             result.findings.append(
-                _finding(result.check, name, "gzip", packed - GZIP_BUDGET_BYTES, "over budget")
+                _finding(result.check, name, "gzip", packed - budget, "over budget")
             )
     return result
 
 
-def check_lines(b: Bundle) -> CheckResult:
-    result = CheckResult("V-WEB-6", "Land border and coast together make up the outline")
-    topology = _topology(b)
+def _line_findings(result: CheckResult, topology: dict[str, Any]) -> None:
+    """Land border and coast must together make up the outline of the encoded units."""
     lines = decode_object(topology, "lines")
     units = decode_object(topology, "units")
     outline = shapely.coverage_union_all(np.asarray(list(units.values()), dtype=object))
@@ -289,6 +318,27 @@ def check_lines(b: Bundle) -> CheckResult:
     for name, length in (("landBorder", land), ("coast", coast)):
         if length <= 0:
             result.findings.append(_finding(result.check, name, "length", 0, "empty"))
+
+
+def check_lines(b: Bundle) -> CheckResult:
+    result = CheckResult("V-WEB-6", "Land border and coast together make up the outline")
+    _line_findings(result, _topology(b))
+    return result
+
+
+def check_overview(b: Bundle) -> CheckResult:
+    result = CheckResult("V-WEB-7", "The overview is the same coverage, drawn coarser")
+    topology = _topology(b, OVERVIEW_FILE)
+    decoded = decode_object(topology, "units")
+    _coverage_findings(result, b.geometry.ids, decoded)
+    if not result.findings:
+        _area_findings(
+            result, b, decoded, OVERVIEW_MAX_AREA_CHANGE_PCT, OVERVIEW_MAX_AREA_CHANGE_KM2
+        )
+        _line_findings(result, topology)
+    points = sum(len(arc) for arc in topology["arcs"])
+    detail = sum(len(arc) for arc in _topology(b)["arcs"])
+    result.notes.append(f"{points:,} arc points, against {detail:,} in the detail")
     return result
 
 
@@ -300,6 +350,7 @@ def validate(b: Bundle, explanations: dict[Key, Explanation] | None = None) -> d
         check_references,
         check_sizes,
         check_lines,
+        check_overview,
     ]
     known = load_explanations(PACKAGE) if explanations is None else explanations
     return run_checks(b, checks, known)

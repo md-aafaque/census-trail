@@ -9,7 +9,7 @@ borders stay identical, and encoded as TopoJSON.
 from popmap.datasets import india_boundaries, india_population
 
 BUNDLE_ID = "india-web"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 INPUTS = (
     f"{india_population.DATASET_ID}@{india_population.VERSION}",
     f"{india_boundaries.DATASET_ID}@{india_boundaries.VERSION}",
@@ -31,6 +31,10 @@ COUNTS = ("pop.persons", "pop.males", "pop.females")
 SNAP_M = 1.0  # snap nearly-identical vertices of neighbouring districts together
 GAP_M = 100.0  # merge gaps narrower than this into the neighbour with the longest border
 SIMPLIFY_M = 250.0  # Visvalingam-Whyatt tolerance: well under a pixel at zoom 9
+# The overview: the same coverage drawn coarser, so the first view appears quickly. The explorer
+# shows it until the detail has loaded. At the opening zooms (4.5 and below) a device pixel is
+# 1.7 km or more even on a 2x screen, so the difference does not show. 71k points, not 294k.
+OVERVIEW_SIMPLIFY_M = 1_500.0
 QUANTIZATION = 1_000_000  # TopoJSON grid, about 3 m. At 100,000 (30 m) and 300,000 the
 # snapping created self-intersections in narrow creeks and spits (measured 2026-12-08).
 LAND_BUFFER_M = 1_000.0  # outline within this of neighbouring land is a land border
@@ -38,3 +42,4 @@ NEIGHBOUR_MIN_HALF_WIDTH_M = 2_000.0  # neighbouring land must be over 4 km wide
 NEIGHBOUR_MIN_AREA_M2 = 1e9  # and cover at least 1,000 km² (map units): countries, not estuaries
 MAX_ZOOM = 10  # the explorer stops here; the shapes are approximate anyway (ADR-0012)
 GZIP_BUDGET_BYTES = 1_000_000  # UX budget: India district boundaries, gzipped
+OVERVIEW_GZIP_BUDGET_BYTES = 300_000  # the overview is on the first view's critical path

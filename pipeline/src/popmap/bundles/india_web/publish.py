@@ -15,6 +15,7 @@ from popmap.bundles.india_web import (
     BUNDLE_ID,
     INPUTS,
     MAX_ZOOM,
+    OVERVIEW_SIMPLIFY_M,
     QUANTIZATION,
     ROUNDS,
     SIMPLIFY_M,
@@ -100,7 +101,8 @@ def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
     sources = build_sources(root / "raw", observations)
 
     files = {
-        "geo.topo.json": serialize(geometry.topology),
+        "geo.topo.json": serialize(geometry.detail.topology),
+        "geo-overview.topo.json": serialize(geometry.overview.topology),
         "units.json": serialize({"units": unit_docs}),
         "notes.json": serialize(bundle_notes),
         "sources.json": serialize(sources),
@@ -147,7 +149,13 @@ def _manifest(bundle: Bundle, inputs: list[dict[str, str]]) -> dict[str, Any]:
             "simplifyMetres": SIMPLIFY_M,
             "quantization": QUANTIZATION,
             "maxZoom": MAX_ZOOM,
-            "lineKm": bundle.geometry.line_km,
+            "lineKm": bundle.geometry.detail.line_km,
+            "overview": {
+                "file": "geo-overview.topo.json",
+                "use": "the first view, until the detail has loaded",
+                "simplifyMetres": OVERVIEW_SIMPLIFY_M,
+                "lineKm": bundle.geometry.overview.line_km,
+            },
             "cleaningRepairs": bundle.geometry.repairs,
         },
         "attribution": {

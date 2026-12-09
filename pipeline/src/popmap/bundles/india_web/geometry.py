@@ -3,10 +3,11 @@
 Steps, each measured and reported:
 1. Clean the published districts and claims into a valid polygonal coverage. Neighbours then
    share exactly identical edges; the slivers between and over them are resolved.
-2. Simplify the coverage, keeping shared edges identical (no gaps or overlaps can appear).
+2. Simplify the coverage, keeping shared edges identical (no gaps or overlaps can appear). This
+   is done twice: the detail, and a coarser overview for the explorer's first view.
 3. Split India's outline into land border and coast, using Natural Earth land.
 4. Place a label point inside each district and state.
-5. Encode districts, claims and the two outline lines as one TopoJSON topology.
+5. Encode districts, claims and the two outline lines as one TopoJSON topology per resolution.
 """
 
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ from popmap.bundles.india_web import (
     LAND_BUFFER_M,
     NEIGHBOUR_MIN_AREA_M2,
     NEIGHBOUR_MIN_HALF_WIDTH_M,
+    OVERVIEW_SIMPLIFY_M,
     QUANTIZATION,
     SIMPLIFY_M,
     SNAP_M,
@@ -38,15 +40,24 @@ REPORT_MOVED_KM2 = 0.001  # list every shape that the cleaning moved by at least
 
 
 @dataclass
-class Geometry:
+class Resolution:
+    """One simplification of the coverage, encoded."""
+
+    simplify_m: float
     topology: dict[str, Any]
+    simplified: list[BaseGeometry]  # EPSG:3857, as encoded (before quantization)
+    line_km: dict[str, float]
+
+
+@dataclass
+class Geometry:
+    detail: Resolution
+    overview: Resolution
     ids: list[str]  # district unit IDs, then claim IDs, in coverage order
     claims: set[str]
     published: list[BaseGeometry]  # EPSG:3857, as published
-    simplified: list[BaseGeometry]  # EPSG:3857, as encoded (before quantization)
     repairs: list[dict[str, Any]]
     labels: dict[str, tuple[float, float]]
-    line_km: dict[str, float]
     problems: list[str] = field(default_factory=list)
 
 
@@ -72,6 +83,60 @@ def _lines(geom: shapely.Geometry) -> shapely.MultiLineString:
 def _km(geom: shapely.Geometry) -> float:
     length: float = gpd.GeoSeries([geom], crs=WEB).to_crs(EQUAL_AREA).length.iloc[0]
     return round(length / 1000, 1)
+
+
+def _split_outline(
+    outline: BaseGeometry, land: BaseGeometry
+) -> tuple[shapely.MultiLineString, shapely.MultiLineString]:
+    """India's outline as (land border, coast), using land beyond India to find neighbours."""
+    # Natural Earth's generalised coast and ours differ, so land minus India leaves slivers
+    # along India's own coast and patches over estuaries. Real neighbours are countries: keep
+    # only pieces that are large and survive an inward buffer. They touch the border exactly.
+    leftover = shapely.get_parts(land.difference(outline))
+    neighbours = shapely.union_all(
+        [
+            part
+            for part in leftover
+            if part.area >= NEIGHBOUR_MIN_AREA_M2
+            and not part.buffer(-NEIGHBOUR_MIN_HALF_WIDTH_M).is_empty
+        ]
+    )
+    near = neighbours.buffer(LAND_BUFFER_M)
+    return _lines(outline.boundary.intersection(near)), _lines(outline.boundary.difference(near))
+
+
+def _encode(
+    ids: list[str], cleaned: list[BaseGeometry], land: BaseGeometry, simplify_m: float
+) -> Resolution:
+    simplified = list(
+        shapely.coverage_simplify(
+            np.asarray(cleaned, dtype=object), simplify_m, simplify_boundary=True
+        )
+    )
+    outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
+    land_border, coast = _split_outline(outline, land)
+    units = gpd.GeoDataFrame(
+        {"id": ids}, geometry=gpd.GeoSeries(simplified, crs=WEB).to_crs(LONLAT), crs=LONLAT
+    )
+    lines = gpd.GeoDataFrame(
+        {"id": ["landBorder", "coast"]},
+        geometry=gpd.GeoSeries([land_border, coast], crs=WEB).to_crs(LONLAT),
+        crs=LONLAT,
+    )
+    topo = Topology(
+        [units, lines],
+        object_name=["units", "lines"],
+        prequantize=QUANTIZATION,
+        topology=True,
+        toposimplify=False,
+        shared_coords=True,
+    )
+    return Resolution(
+        simplify_m=simplify_m,
+        topology=topo.to_dict(),
+        simplified=simplified,
+        line_km={"landBorder": _km(land_border), "coast": _km(coast)},
+    )
 
 
 def build_geometry(boundaries: Path, ne_zip: Path) -> Geometry:
@@ -109,30 +174,10 @@ def build_geometry(boundaries: Path, ne_zip: Path) -> Geometry:
                 }
             )
 
-    simplified = list(
-        shapely.coverage_simplify(
-            np.asarray(cleaned, dtype=object), SIMPLIFY_M, simplify_boundary=True
-        )
-    )
-
-    # India's outline, split into land border and coast.
-    outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
-    land = gpd.read_file(f"zip://{ne_zip.as_posix()}").clip(shapely.box(*REGION)).to_crs(WEB)
-    # Natural Earth's generalised coast and ours differ, so land minus India leaves slivers
-    # along India's own coast and patches over estuaries. Real neighbours are countries: keep
-    # only pieces that are large and survive an inward buffer. They touch the border exactly.
-    leftover = shapely.get_parts(shapely.union_all(list(land.geometry)).difference(outline))
-    neighbours = shapely.union_all(
-        [
-            part
-            for part in leftover
-            if part.area >= NEIGHBOUR_MIN_AREA_M2
-            and not part.buffer(-NEIGHBOUR_MIN_HALF_WIDTH_M).is_empty
-        ]
-    )
-    near = neighbours.buffer(LAND_BUFFER_M)
-    land_border = _lines(outline.boundary.intersection(near))
-    coast = _lines(outline.boundary.difference(near))
+    land_frame = gpd.read_file(f"zip://{ne_zip.as_posix()}").clip(shapely.box(*REGION))
+    land = shapely.union_all(list(land_frame.to_crs(WEB).geometry))
+    detail = _encode(ids, cleaned, land, SIMPLIFY_M)
+    overview = _encode(ids, cleaned, land, OVERVIEW_SIMPLIFY_M)
 
     labels: dict[str, tuple[float, float]] = {}
     points: dict[str, shapely.Point] = {}
@@ -148,30 +193,13 @@ def build_geometry(boundaries: Path, ne_zip: Path) -> Geometry:
     for uid, point in zip(points, to_lonlat, strict=True):
         labels[uid] = (float(shapely.get_x(point)), float(shapely.get_y(point)))
 
-    units = gpd.GeoDataFrame(
-        {"id": ids}, geometry=gpd.GeoSeries(simplified, crs=WEB).to_crs(LONLAT), crs=LONLAT
-    )
-    lines = gpd.GeoDataFrame(
-        {"id": ["landBorder", "coast"]},
-        geometry=gpd.GeoSeries([land_border, coast], crs=WEB).to_crs(LONLAT),
-        crs=LONLAT,
-    )
-    topo = Topology(
-        [units, lines],
-        object_name=["units", "lines"],
-        prequantize=QUANTIZATION,
-        topology=True,
-        toposimplify=False,
-        shared_coords=True,
-    )
     return Geometry(
-        topology=topo.to_dict(),
+        detail=detail,
+        overview=overview,
         ids=ids,
         claims={str(c) for c in claims["claim_id"]},
         published=published,
-        simplified=simplified,
         repairs=repairs,
         labels=labels,
-        line_km={"landBorder": _km(land_border), "coast": _km(coast)},
         problems=problems,
     )
