@@ -93,20 +93,31 @@ function setSourceData(map: MapLibreMap, source: string, data: unknown) {
   (map.getSource(source) as GeoJSONSetter)?.setData?.(data);
 }
 
-/** What is on screen now, and the fade in progress (if any). */
+/** What is on screen now, what was before the last change, and the fade in progress (if any). */
 interface FadeState {
   paints: Map<number, UnitPaint> | null;
+  before: Map<number, UnitPaint> | null;
   pending: number | null;
 }
 
 type PaintProperty = Parameters<MapLibreMap["setPaintProperty"]>[1];
 
+const same = (a: UnitPaint | undefined, b: UnitPaint) =>
+  a !== undefined && a.colour === b.colour && a.pattern === b.pattern;
+
+/**
+ * Only districts whose colour or pattern changed are written: each write makes MapLibre
+ * re-colour that district's vertices in every layer that reads feature state.
+ */
+function changed(fade: FadeState): [number, UnitPaint][] {
+  return [...(fade.paints ?? [])].filter(([id, paint]) => !same(fade.before?.get(id), paint));
+}
+
 function settle(map: MapLibreMap, fade: FadeState) {
-  if (fade.paints) {
-    for (const [id, paint] of fade.paints) {
-      map.setFeatureState({ source: "units", id }, { c0: paint.colour });
-    }
+  for (const [id, paint] of changed(fade)) {
+    map.setFeatureState({ source: "units", id }, { c0: paint.colour });
   }
+  fade.before = fade.paints;
   fade.pending = null;
 }
 
@@ -121,20 +132,24 @@ function applyPaints(
     window.clearTimeout(fade.pending);
     settle(map, fade);
   }
-  const write = (key: "c0" | "c1") => {
-    for (const [id, paint] of paints) {
-      map.setFeatureState({ source: "units", id }, { [key]: paint.colour, pat: paint.pattern });
-    }
-  };
   map.setPaintProperty("units-b", "fill-opacity-transition", { duration: 0, delay: 0 });
   map.setPaintProperty("units-b", "fill-opacity", 0);
+  fade.before = fade.paints;
   fade.paints = paints;
+  const updates = changed(fade);
   if (instant) {
-    write("c0");
-    write("c1");
+    for (const [id, paint] of updates) {
+      map.setFeatureState(
+        { source: "units", id },
+        { c0: paint.colour, c1: paint.colour, pat: paint.pattern },
+      );
+    }
+    fade.before = paints;
     return;
   }
-  write("c1");
+  for (const [id, paint] of updates) {
+    map.setFeatureState({ source: "units", id }, { c1: paint.colour, pat: paint.pattern });
+  }
   window.requestAnimationFrame(() => {
     map.setPaintProperty("units-b", "fill-opacity-transition", {
       duration: YEAR_FADE_MS,
@@ -177,7 +192,7 @@ export default function MapView(props: Props) {
   const shown = useRef<MapGeometry | null>(null);
   const armed = useRef(false);
   const latest = useRef(props);
-  const fade = useRef<FadeState>({ paints: null, pending: null });
+  const fade = useRef<FadeState>({ paints: null, before: null, pending: null });
   const hovered = useRef<number | null>(null);
   const selectedRef = useRef<number | null>(null);
   const [drawn, setDrawn] = useState(false);
