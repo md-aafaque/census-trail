@@ -15,7 +15,11 @@ export interface ViewState {
   view: "map" | "table";
   /** "Years between censuses" (F-02): any year 1901–2011, interpolated between censuses. */
   between: boolean;
+  /** Places pinned to compare their charts (F-04), at most MAX_PINS. */
+  pins: string[];
 }
+
+export const MAX_PINS = 4;
 
 export const FIRST_YEAR = ROUNDS[0];
 export const LAST_YEAR = ROUNDS[ROUNDS.length - 1];
@@ -32,6 +36,7 @@ export const DEFAULT_STATE: ViewState = {
   place: null,
   view: "map",
   between: false,
+  pins: [],
 };
 
 const PLACE = /^in\.c2011\.(country|state|district)\.\d{2,3}$/;
@@ -50,6 +55,9 @@ export function parseState(search: string): ViewState {
     place: place && PLACE.test(place) ? place : null,
     view: q.get("view") === "table" ? "table" : "map",
     between,
+    pins: [...new Set((q.get("pins") ?? "").split(","))]
+      .filter((id) => PLACE.test(id))
+      .slice(0, MAX_PINS),
   };
 }
 
@@ -61,6 +69,7 @@ export function serializeState(state: ViewState): string {
   if (state.place) q.set("place", state.place);
   if (state.view !== DEFAULT_STATE.view) q.set("view", state.view);
   if (state.between) q.set("between", "1");
+  if (state.pins.length) q.set("pins", state.pins.join(","));
   const text = q.toString();
   return text ? `?${text}` : "";
 }

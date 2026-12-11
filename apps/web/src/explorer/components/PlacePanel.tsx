@@ -7,7 +7,7 @@ import { observation, type Unit } from "../data";
 import { formatNumber, formatVar } from "../format";
 import { onScale, type UnitPaint } from "../paint";
 import { provenance, type Bundle } from "../provenance";
-import { HistoryChart } from "./HistoryChart";
+import { HistoryChart, PIN_DASHES } from "./HistoryChart";
 import { Icon } from "./icons";
 import { Provenance } from "./Provenance";
 
@@ -24,6 +24,13 @@ interface Props {
   approximateNote: string;
   mobile: boolean;
   onClose: () => void;
+  /** Pins (F-04): whether this place is pinned, whether more can be, and the others pinned. */
+  pinned: boolean;
+  canPin: boolean;
+  onPin: () => void;
+  pins: { unitIndex: number; name: string }[];
+  onOpen: (unitIndex: number) => void;
+  onUnpin: (unitIndex: number) => void;
 }
 
 function ordinal(n: number): string {
@@ -87,14 +94,33 @@ export function PlacePanel(props: Props) {
         <div className="text-xs uppercase tracking-[0.06em] text-ink-3">
           {levelLine(unit, bundle.units)}
         </div>
-        <button
-          type="button"
-          onClick={props.onClose}
-          aria-label={`Close ${unit.name}`}
-          className="-mr-2 grid h-11 w-11 place-items-center rounded-lg text-ink-2 hover:bg-sunken"
-        >
-          <Icon name="close" />
-        </button>
+        <div className="-mr-2 flex">
+          <button
+            type="button"
+            onClick={props.onPin}
+            disabled={!props.pinned && !props.canPin}
+            aria-pressed={props.pinned}
+            aria-label={
+              props.pinned
+                ? `Unpin ${unit.name}`
+                : props.canPin
+                  ? `Pin ${unit.name} to compare its chart with other places`
+                  : "Four places are pinned: unpin one to pin this place"
+            }
+            title={props.pinned ? "Unpin" : props.canPin ? "Pin to compare" : "Four places pinned"}
+            className={`grid h-11 w-11 place-items-center rounded-lg disabled:opacity-40 ${props.pinned ? "bg-ink text-surface" : "text-ink-2 hover:bg-sunken"}`}
+          >
+            <Icon name="pin" />
+          </button>
+          <button
+            type="button"
+            onClick={props.onClose}
+            aria-label={`Close ${unit.name}`}
+            className="grid h-11 w-11 place-items-center rounded-lg text-ink-2 hover:bg-sunken"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
       </div>
       <h2 className="font-serif text-[26px] font-semibold leading-8 tracking-tight lg:text-3xl lg:leading-9">
         {unit.name}
@@ -180,8 +206,43 @@ export function PlacePanel(props: Props) {
             width={props.mobile ? 312 : 352}
             height={props.mobile ? 128 : 150}
             format={(v) => formatVar(varId, v)}
+            others={props.pins.map((p, i) => ({ unitIndex: p.unitIndex, dash: PIN_DASHES[i] }))}
           />
         </div>
+        {props.pins.length > 0 && (
+          <ul className="mt-2 grid gap-1 text-sm" aria-label="Pinned places">
+            {props.pins.map((p, i) => (
+              <li key={p.unitIndex} className="flex items-center gap-2">
+                <svg width="28" height="8" aria-hidden="true" className="shrink-0">
+                  <line
+                    x1="0"
+                    y1="4"
+                    x2="28"
+                    y2="4"
+                    className="stroke-ink-3"
+                    strokeWidth={1.5}
+                    strokeDasharray={PIN_DASHES[i]}
+                  />
+                </svg>
+                <button
+                  type="button"
+                  onClick={() => props.onOpen(p.unitIndex)}
+                  className="min-w-0 flex-1 truncate text-left text-ink-2 hover:text-ink hover:underline"
+                >
+                  {p.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onUnpin(p.unitIndex)}
+                  aria-label={`Unpin ${p.name}`}
+                  className="grid h-8 w-8 place-items-center rounded-md text-ink-3 hover:bg-sunken"
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="mt-1.5 text-xs text-ink-3">
           Points are coloured as on the map. Hollow points are census office estimates; gaps are
           census years with no figure.

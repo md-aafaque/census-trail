@@ -30,7 +30,7 @@ import { onScale, paintDistricts } from "./paint";
 import { unitBounds, type Bounds } from "./bounds";
 import { buildGeometry, buildGeometryInSteps, CLAIM_BASE, type MapGeometry } from "./map/geometry";
 import type { HoverInfo, Padding } from "./map/MapView";
-import { nearestRound, ROUNDS, useViewState } from "./state";
+import { MAX_PINS, nearestRound, ROUNDS, useViewState } from "./state";
 import { BETWEEN_NOTES, discontinuityIn, docsAtYear, interpAt } from "./between";
 
 /** The census round at or before a year. */
@@ -480,6 +480,23 @@ export default function Explorer() {
             approximateNote={meta.manifest.attribution.approximateNote}
             mobile={mobile}
             onClose={() => update({ place: null })}
+            pinned={state.pins.includes(meta.units[selected].id)}
+            canPin={state.pins.length < MAX_PINS}
+            onPin={() => {
+              const id = meta.units[selected].id;
+              update({
+                pins: state.pins.includes(id)
+                  ? state.pins.filter((p) => p !== id)
+                  : [...state.pins, id],
+              });
+            }}
+            pins={state.pins
+              .filter((id) => id !== meta.units[selected].id)
+              .map((id) => ({ unitIndex: index?.get(id) ?? -1, name: "" }))
+              .filter((p) => p.unitIndex >= 0)
+              .map((p) => ({ ...p, name: meta.units[p.unitIndex].name }))}
+            onOpen={(i) => choose(i, true)}
+            onUnpin={(i) => update({ pins: state.pins.filter((p) => p !== meta.units[i].id) })}
           />
         )}
       </main>

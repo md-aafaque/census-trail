@@ -11,6 +11,7 @@ describe("URL state (F-11)", () => {
       place: null,
       view: "map",
       between: false,
+      pins: [],
     });
   });
 
@@ -24,6 +25,7 @@ describe("URL state (F-11)", () => {
       place: "in.c2011.district.140",
       view: "table",
       between: false,
+      pins: [],
     });
   });
 
@@ -48,6 +50,19 @@ describe("URL state (F-11)", () => {
     expect(serializeState({ ...DEFAULT_STATE, round: 1941 })).toBe("?year=1941");
   });
 
+  it("keeps up to four distinct pinned places", () => {
+    expect(
+      parseState(
+        "?pins=in.c2011.district.001,in.c2011.district.001,bad,in.c2011.district.002,in.c2011.district.003,in.c2011.district.004,in.c2011.district.005",
+      ).pins,
+    ).toEqual([
+      "in.c2011.district.001",
+      "in.c2011.district.002",
+      "in.c2011.district.003",
+      "in.c2011.district.004",
+    ]);
+  });
+
   it("round-trips every state through the URL", () => {
     const states: ViewState[] = [
       DEFAULT_STATE,
@@ -58,6 +73,7 @@ describe("URL state (F-11)", () => {
         place: "in.c2011.state.09",
         view: "map",
         between: false,
+        pins: [],
       },
       {
         layer: "growth",
@@ -66,6 +82,7 @@ describe("URL state (F-11)", () => {
         place: "in.c2011.district.001",
         view: "table",
         between: false,
+        pins: [],
       },
       {
         layer: "sexratio",
@@ -74,6 +91,7 @@ describe("URL state (F-11)", () => {
         place: "in.c2011.country.00",
         view: "map",
         between: false,
+        pins: [],
       },
     ];
     for (const s of states) expect(parseState(serializeState(s))).toEqual(s);

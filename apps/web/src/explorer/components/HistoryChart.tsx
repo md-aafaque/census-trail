@@ -15,7 +15,12 @@ interface Props {
   width: number;
   height: number;
   format: (v: number) => string;
+  /** Pinned places drawn behind, each in its own dash pattern (F-04). */
+  others?: { unitIndex: number; dash: string }[];
 }
+
+/** Dash patterns for pinned places: told apart by pattern and name, never by colour alone. */
+export const PIN_DASHES = ["6 3", "1.5 2.5", "8 3 2 3", "3 3"];
 
 function niceStep(span: number): number {
   const raw = span / 4;
@@ -25,12 +30,26 @@ function niceStep(span: number): number {
 }
 
 /** One variable in every census: points coloured as on the map, estimates hollow, gaps unbridged. */
-export function HistoryChart({ doc, unitIndex, round, theme, width, height, format }: Props) {
+export function HistoryChart({
+  doc,
+  unitIndex,
+  round,
+  theme,
+  width,
+  height,
+  format,
+  others = [],
+}: Props) {
   const scale = scales[doc.var];
   const colours = scale?.colours(theme);
   const points = ROUNDS.map((r) => ({ r, obs: observation(doc, r, unitIndex) }));
   const values = points.map((p) => p.obs.value).filter((v): v is number => v !== null);
   if (values.length === 0) return <p className="text-sm text-ink-2">No figures for this place.</p>;
+  const series = others.map((o) => ({
+    dash: o.dash,
+    values: ROUNDS.map((r) => observation(doc, r, o.unitIndex).value),
+  }));
+  values.push(...series.flatMap((s) => s.values.filter((v): v is number => v !== null)));
 
   const reference = doc.var.startsWith("growth")
     ? 0
@@ -108,6 +127,26 @@ export function HistoryChart({ doc, unitIndex, round, theme, width, height, form
         className="stroke-ink-3"
         strokeDasharray="2 2"
       />
+      {series.map((s, j) => {
+        // Each pinned place as plain dashed lines, broken at its gaps, behind this place's line.
+        const parts: string[][] = [[]];
+        s.values.forEach((v, i) => {
+          if (v === null) parts.push([]);
+          else parts[parts.length - 1].push(`${x(i)},${y(v)}`);
+        });
+        return parts
+          .filter((part) => part.length > 1)
+          .map((part, k) => (
+            <polyline
+              key={`${j}-${k}`}
+              points={part.join(" ")}
+              fill="none"
+              className="stroke-ink-3"
+              strokeWidth={1.5}
+              strokeDasharray={s.dash}
+            />
+          ));
+      })}
       {segments.map((s, i) => (
         <polyline
           key={i}
