@@ -25,6 +25,8 @@ export interface ProvenanceModel {
   formula: string | null;
   cells: Cell[];
   method: string | null;
+  /** Where the methodology explains the method. */
+  methodHref: string | null;
   kind: string;
   notes: Note[];
   retrieval: string;
@@ -41,12 +43,25 @@ export interface Bundle {
 const A02 = "census-in-a02";
 const A01 = "census-in-a01";
 
-function links(source: Source | undefined, fileKey: string) {
+function links(source: Source | undefined, fileKey: string, sourceId?: string) {
   const file = source?.files?.[fileKey];
   if (!file) return [];
   const out = [{ label: "Census website", href: file.officialUrl }];
   if (file.archiveUrl) out.push({ label: "Archived copy we used", href: file.archiveUrl });
+  if (sourceId) out.push({ label: "Source page", href: `/sources#${sourceId}` });
   return out;
+}
+
+/** The methodology section that explains a method (F-05). */
+export function methodHref(method: string | null): string | null {
+  if (!method) return null;
+  if (method.startsWith("density") || method === "interpolation.density.v1")
+    return "/methodology#density";
+  if (method.startsWith("interpolation")) return "/methodology#between";
+  if (method.startsWith("sex_ratio")) return "/methodology#sex-ratio";
+  if (method.startsWith("growth")) return "/methodology#growth";
+  if (method.startsWith("change")) return "/methodology#compare";
+  return "/methodology";
 }
 
 /** The A-2 cell holding a count for a unit in a round. */
@@ -66,7 +81,7 @@ export function countCell(
   return {
     label,
     text: `${source.census}, ${source.title}${file?.area ? `, ${file.area}` : ""}. Row ${row}, ${column}.`,
-    links: links(source, loc.file),
+    links: links(source, loc.file, A02),
   };
 }
 
@@ -77,7 +92,7 @@ function areaCell(b: Bundle, unit: Unit): Cell | null {
   return {
     label: "Area",
     text: `${source.census}, ${source.title}. Row ${unit.areaRow}, column ${source.columns?.area ?? "Area"}.`,
-    links: key ? links(source, key) : [],
+    links: key ? links(source, key, A01) : [],
   };
 }
 
@@ -116,6 +131,7 @@ export function provenance(
     formula: null,
     cells: [],
     method: obs.method ? (METHOD_TEXT[obs.method] ?? obs.method) : null,
+    methodHref: methodHref(obs.method),
     kind: kindOfFigure(obs.valueClass, doc.derived),
     notes,
     retrieval:
@@ -212,6 +228,15 @@ export function provenance(
       model.cells.push({
         label: "Area",
         text: `Only the area the census then covered: ${formatNumber(area, 2)} km² (see the note).`,
+        links: [],
+      });
+    }
+    // The census prints its own 2011 densities (Table A-1): show it, as a cross-check.
+    if (round === 2011 && unit.densityPublished !== undefined) {
+      const a01 = b.sources[A01];
+      model.cells.push({
+        label: "Cross-check",
+        text: `The census itself prints ${formatNumber(unit.densityPublished, 0)} persons per km² for this ${unit.level === "country" ? "country" : unit.level} (${a01?.census ?? "Census of India 2011"}, ${a01?.title ?? "Table A-1"}, row ${unit.areaRow}).`,
         links: [],
       });
     }

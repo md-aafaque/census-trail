@@ -29,6 +29,7 @@ from popmap.bundles.india_web.data import (
     build_sources,
     build_units,
     build_values,
+    published_densities,
     unit_order,
 )
 from popmap.bundles.india_web.geometry import build_geometry
@@ -40,6 +41,7 @@ from popmap.sources import natural_earth
 from popmap.staging import StageError, write_json
 
 NE_KEY = "land-10m"
+A01_SOURCE = "census-in-a01"
 
 
 def _json_default(value: object) -> object:
@@ -76,6 +78,12 @@ def _inputs(root: Path) -> tuple[Path, Path, Path, list[dict[str, str]]]:
         }
         for name in INPUTS
     ] + [{"input": f"{natural_earth.SOURCE_ID}/{record.path}", "sha256": record.sha256}]
+    a01 = root / "staged" / A01_SOURCE
+    if not (a01 / "rows.parquet").is_file():
+        raise StageError(f"{a01} not found; extract {A01_SOURCE} first")
+    inputs.append(
+        {"input": f"staged/{A01_SOURCE}/rows.parquet", "sha256": sha256_file(a01 / "rows.parquet")}
+    )
     return population, boundaries, ne_zip, inputs
 
 
@@ -94,7 +102,15 @@ def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
         r["unit_id"]: (r["polygon_km2"], r["deviation_pct"])
         for r in districts.iter_rows(named=True)
     }
-    unit_docs = build_units(units, order, shapes, geometry.labels)
+    a01 = pl.read_parquet(root / "staged" / A01_SOURCE / "rows.parquet")
+    alt_names = {
+        r["unit_id"]: [r["source_name"]]
+        for r in districts.iter_rows(named=True)
+        if r["source_name"] and r["source_name"].strip().lower() != r["name"].strip().lower()
+    }
+    unit_docs = build_units(
+        units, order, shapes, geometry.labels, published_densities(a01, units), alt_names
+    )
     values = build_values(observations, units, order)
     locators, problems = build_locators(observations, order)
     bundle_notes = build_notes(notes)

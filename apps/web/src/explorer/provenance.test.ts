@@ -116,6 +116,7 @@ describe("provenance (F-05)", () => {
         links: [
           { label: "Census website", href: "https://example.invalid/zz.xls" },
           { label: "Archived copy we used", href: "https://example.invalid/archive/zz.xls" },
+          { label: "Source page", href: "/sources#census-in-a02" },
         ],
       },
     ]);
@@ -126,6 +127,27 @@ describe("provenance (F-05)", () => {
     expect(p?.formula).toBe("= 500,000 persons ÷ 1,000.00 km²");
     expect(p?.cells.map((c) => c.label)).toEqual(["Persons", "Area"]);
     expect(p?.cells[1].text).toBe("Fake census, Table ZZ-1: Fake areas. Row 41, column “Area”.");
+  });
+
+  it("shows the census's own printed density for 2011 as a cross-check", () => {
+    const b2 = {
+      ...bundle,
+      units: [bundle.units[0], { ...bundle.units[1], densityPublished: 500 }],
+      docs: {
+        ...bundle.docs,
+        "pop.persons": fakeDoc("pop.persons", { 2011: { v: [null, 500000] } }),
+        "density.persons_per_km2": fakeDoc(
+          "density.persons_per_km2",
+          { 2011: { v: [null, 500] } },
+          { derived: true, method: "density.v1" },
+        ),
+      },
+    };
+    const p = provenance(b2, "density.persons_per_km2", 1, 2011);
+    expect(p?.cells.at(-1)?.text).toBe(
+      "The census itself prints 500 persons per km² for this district (Fake census, Table ZZ-1: Fake areas, row 41).",
+    );
+    expect(p?.methodHref).toBe("/methodology#density");
   });
 
   it("uses only the area then covered when the census did not cover the whole district", () => {

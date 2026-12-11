@@ -37,7 +37,8 @@ export function Search({
           : u.level === "state"
             ? "State or union territory"
             : "Country",
-      key: fold(u.name),
+      // Other spellings (for example DataMeet's) match too.
+      key: [u.name, ...(u.altNames ?? [])].map(fold).join(" | "),
     }));
   }, [units]);
   const matches = useMemo(() => {

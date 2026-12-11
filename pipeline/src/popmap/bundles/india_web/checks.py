@@ -225,6 +225,18 @@ def check_references(b: Bundle) -> CheckResult:
     published = {r["unit_id"]: r for r in b.published_units.iter_rows(named=True)}
     if [u["id"] for u in b.units] != unit_order(b.published_units):
         result.findings.append(_finding(result.check, "*", "units", 0, "unit list differs"))
+    # The census's own 2011 densities, carried for the explorer's cross-check, must agree with
+    # ours to the census's rounding (V-DENSITY-1's tolerance for whole numbers).
+    density = decode_values(b.values["density.persons_per_km2"], [u["id"] for u in b.units])
+    for u in b.units:
+        printed = u.get("densityPublished")
+        if printed is None:
+            continue
+        ours = density.get((u["id"], 2011), {}).get("value")
+        if ours is None or abs(ours - printed) > 0.5:
+            result.findings.append(
+                _finding(result.check, u["id"], "density", 0, f"ours {ours}, printed {printed}")
+            )
     pairs = {
         "name": "name",
         "level": "level",

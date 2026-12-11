@@ -61,7 +61,17 @@ export function Provenance({
         {model.method && (
           <>
             <dt className="text-xs leading-5 text-ink-3">Method</dt>
-            <dd>{model.method}</dd>
+            <dd>
+              {model.method}
+              {model.methodHref && (
+                <>
+                  {" "}
+                  <a href={model.methodHref} className="underline underline-offset-2">
+                    How this is worked out
+                  </a>
+                </>
+              )}
+            </dd>
           </>
         )}
         <dt className="text-xs leading-5 text-ink-3">Kind of figure</dt>

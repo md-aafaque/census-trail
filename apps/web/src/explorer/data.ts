@@ -51,6 +51,10 @@ export interface Unit {
   areaKm2Published: number;
   /** Row of this unit in census Table A-1. */
   areaRow: number;
+  /** The 2011 density the census prints in Table A-1 (bundle 0.3.0 and later). */
+  densityPublished?: number;
+  /** Other spellings of the name, for search (bundle 0.3.0 and later). */
+  altNames?: string[];
   notes: string[];
   label?: [number, number];
   /** Area of the drawn (approximate) shape, and how far it is from the census area. */

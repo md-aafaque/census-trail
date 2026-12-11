@@ -56,8 +56,14 @@ def build_units(
     order: list[str],
     shapes: dict[str, tuple[float, float]],
     labels: dict[str, tuple[float, float]],
+    published: dict[str, float] | None = None,
+    alt_names: dict[str, list[str]] | None = None,
 ) -> list[dict[str, Any]]:
-    """`shapes` maps district IDs to (polygon km², deviation %); `labels` maps IDs to lon/lat."""
+    """`shapes` maps district IDs to (polygon km², deviation %); `labels` maps IDs to lon/lat.
+
+    `published` maps unit IDs to the 2011 density the census prints in Table A-1, for the
+    explorer's cross-check; `alt_names` to other spellings of the name, for search.
+    """
     by_id = {r["unit_id"]: r for r in units.iter_rows(named=True)}
     out = []
     for uid in order:
@@ -81,7 +87,36 @@ def build_units(
         if uid in labels:
             lon, lat = labels[uid]
             item["label"] = [round(lon, 4), round(lat, 4)]
+        if published and uid in published:
+            item["densityPublished"] = published[uid]
+        if alt_names and alt_names.get(uid):
+            item["altNames"] = alt_names[uid]
         out.append(item)
+    return out
+
+
+def published_densities(a01: pl.DataFrame, units: pl.DataFrame) -> dict[str, float]:
+    """The 2011 density Table A-1 prints for India, each state and each district (total rows)."""
+    level = {"india": "country", "state": "state", "district": "district"}
+    rows = a01.filter(
+        (pl.col("tru") == "total")
+        & pl.col("level").is_in(list(level))
+        & (pl.col("density_status") == "value")
+    )
+    printed = {
+        (
+            level[r["level"]],
+            r["state_code"],
+            r["district_code"] if r["level"] == "district" else None,
+        ): r["density"]
+        for r in rows.iter_rows(named=True)
+    }
+    out: dict[str, float] = {}
+    for u in units.iter_rows(named=True):
+        state = "00" if u["level"] == "country" else u["state_code"]
+        key = (u["level"], state, u["district_code"] if u["level"] == "district" else None)
+        if key in printed:
+            out[u["unit_id"]] = _number(printed[key], True)
     return out
 
 
