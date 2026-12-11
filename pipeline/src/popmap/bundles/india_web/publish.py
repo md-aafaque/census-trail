@@ -41,6 +41,7 @@ from popmap.sources import natural_earth
 from popmap.staging import StageError, write_json
 
 NE_KEY = "land-10m"
+NE_LINES_KEY = "boundary-lines-land-10m"
 A01_SOURCE = "census-in-a01"
 
 
@@ -58,7 +59,7 @@ def serialize(payload: object) -> bytes:
     return text.encode("utf-8")
 
 
-def _inputs(root: Path) -> tuple[Path, Path, Path, list[dict[str, str]]]:
+def _inputs(root: Path) -> tuple[Path, Path, tuple[Path, Path], list[dict[str, str]]]:
     published = root / "published"
     population, boundaries = (published / name for name in INPUTS)
     for folder in (population, boundaries):
@@ -71,20 +72,29 @@ def _inputs(root: Path) -> tuple[Path, Path, Path, list[dict[str, str]]]:
     ne_zip = raw_ne / record.path
     if not ne_zip.is_file() or sha256_file(ne_zip) != record.sha256:
         raise StageError(f"{ne_zip} is missing or differs from its manifest")
+    lines_record = load_manifest(raw_ne, natural_earth.SOURCE_ID).get(NE_LINES_KEY)
+    if lines_record is None:
+        raise StageError(f"run `popmap fetch {natural_earth.SOURCE_ID}` first")
+    ne_lines = raw_ne / lines_record.path
+    if not ne_lines.is_file() or sha256_file(ne_lines) != lines_record.sha256:
+        raise StageError(f"{ne_lines} is missing or differs from its manifest")
     inputs = [
         {
             "input": f"{name}/manifest.json",
             "sha256": sha256_file(published / name / "manifest.json"),
         }
         for name in INPUTS
-    ] + [{"input": f"{natural_earth.SOURCE_ID}/{record.path}", "sha256": record.sha256}]
+    ] + [
+        {"input": f"{natural_earth.SOURCE_ID}/{r.path}", "sha256": r.sha256}
+        for r in (record, lines_record)
+    ]
     a01 = root / "staged" / A01_SOURCE
     if not (a01 / "rows.parquet").is_file():
         raise StageError(f"{a01} not found; extract {A01_SOURCE} first")
     inputs.append(
         {"input": f"staged/{A01_SOURCE}/rows.parquet", "sha256": sha256_file(a01 / "rows.parquet")}
     )
-    return population, boundaries, ne_zip, inputs
+    return population, boundaries, (ne_zip, ne_lines), inputs
 
 
 def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
@@ -96,7 +106,7 @@ def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
         gpd.read_parquet(boundaries / "districts.parquet").drop(columns="geometry")
     )
 
-    geometry = build_geometry(boundaries, ne_zip)
+    geometry = build_geometry(boundaries, *ne_zip)
     order = unit_order(units)
     shapes = {
         r["unit_id"]: (r["polygon_km2"], r["deviation_pct"])

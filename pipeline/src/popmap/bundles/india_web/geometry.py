@@ -22,8 +22,11 @@ from shapely.ops import polylabel
 from topojson.core.topology import Topology
 
 from popmap.bundles.india_web import (
+    CLAIM_AKSAI_CHIN,
+    CLAIM_PAKISTAN_CHINA,
     GAP_M,
     LAND_BUFFER_M,
+    LOC_MATCH_M,
     NEIGHBOUR_MIN_AREA_M2,
     NEIGHBOUR_MIN_HALF_WIDTH_M,
     OVERVIEW_SIMPLIFY_M,
@@ -105,8 +108,45 @@ def _split_outline(
     return _lines(outline.boundary.intersection(near)), _lines(outline.boundary.difference(near))
 
 
+def _control_lines(
+    ids: list[str], simplified: list[BaseGeometry], outline: BaseGeometry, ne_loc: BaseGeometry
+) -> dict[str, shapely.MultiLineString]:
+    """F-06: the Line of Control, the Line of Actual Control and the claimed border.
+
+    All three are stretches of our own shapes' edges, so they line up with the hatched claims:
+    - loc: where the Pakistan-and-China claim meets India's districts, within LOC_MATCH_M of
+      Natural Earth's "Line of control"
+    - lac: where LSIB's Aksai Chin disputed area meets Leh
+    - claimedBorder: the claims' outer edge, India's claimed boundary beyond what it administers
+    """
+    index = {uid: i for i, uid in enumerate(ids)}
+    claim_ids = [uid for uid in ids if uid in (CLAIM_PAKISTAN_CHINA, CLAIM_AKSAI_CHIN)]
+    districts = shapely.coverage_union_all(
+        np.asarray(
+            [g for uid, g in zip(ids, simplified, strict=True) if uid not in claim_ids],
+            dtype=object,
+        )
+    )
+    edge = {
+        uid: _lines(districts.boundary.intersection(simplified[index[uid]].boundary))
+        for uid in claim_ids
+    }
+    claims = shapely.union_all([simplified[index[uid]] for uid in claim_ids])
+    return {
+        "loc": _lines(edge[CLAIM_PAKISTAN_CHINA].intersection(ne_loc.buffer(LOC_MATCH_M))),
+        "lac": edge[CLAIM_AKSAI_CHIN],
+        "claimedBorder": _lines(
+            outline.boundary.intersection(claims.boundary).difference(districts)
+        ),
+    }
+
+
 def _encode(
-    ids: list[str], cleaned: list[BaseGeometry], land: BaseGeometry, simplify_m: float
+    ids: list[str],
+    cleaned: list[BaseGeometry],
+    land: BaseGeometry,
+    simplify_m: float,
+    ne_loc: BaseGeometry,
 ) -> Resolution:
     simplified = list(
         shapely.coverage_simplify(
@@ -115,12 +155,15 @@ def _encode(
     )
     outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
     land_border, coast = _split_outline(outline, land)
+    control = _control_lines(ids, simplified, outline, ne_loc)
+    # The claimed border is drawn on its own (worldview setting), so the land border leaves it out.
+    land_border = _lines(land_border.difference(control["claimedBorder"].buffer(1.0)))
     units = gpd.GeoDataFrame(
         {"id": ids}, geometry=gpd.GeoSeries(simplified, crs=WEB).to_crs(LONLAT), crs=LONLAT
     )
     lines = gpd.GeoDataFrame(
-        {"id": ["landBorder", "coast"]},
-        geometry=gpd.GeoSeries([land_border, coast], crs=WEB).to_crs(LONLAT),
+        {"id": ["landBorder", "coast", *control]},
+        geometry=gpd.GeoSeries([land_border, coast, *control.values()], crs=WEB).to_crs(LONLAT),
         crs=LONLAT,
     )
     topo = Topology(
@@ -135,11 +178,15 @@ def _encode(
         simplify_m=simplify_m,
         topology=topo.to_dict(),
         simplified=simplified,
-        line_km={"landBorder": _km(land_border), "coast": _km(coast)},
+        line_km={
+            "landBorder": _km(land_border),
+            "coast": _km(coast),
+            **{k: _km(v) for k, v in control.items()},
+        },
     )
 
 
-def build_geometry(boundaries: Path, ne_zip: Path) -> Geometry:
+def build_geometry(boundaries: Path, ne_zip: Path, ne_lines_zip: Path) -> Geometry:
     problems: list[str] = []
     districts = gpd.read_parquet(boundaries / "districts.parquet")
     claims = gpd.read_parquet(boundaries / "claims.parquet")
@@ -176,8 +223,16 @@ def build_geometry(boundaries: Path, ne_zip: Path) -> Geometry:
 
     land_frame = gpd.read_file(f"zip://{ne_zip.as_posix()}").clip(shapely.box(*REGION))
     land = shapely.union_all(list(land_frame.to_crs(WEB).geometry))
-    detail = _encode(ids, cleaned, land, SIMPLIFY_M)
-    overview = _encode(ids, cleaned, land, OVERVIEW_SIMPLIFY_M)
+    lines_frame = gpd.read_file(f"zip://{ne_lines_zip.as_posix()}")
+    ne_loc = shapely.union_all(
+        list(
+            lines_frame[lines_frame["FEATURECLA"].str.startswith("Line of control")]
+            .to_crs(WEB)
+            .geometry
+        )
+    )
+    detail = _encode(ids, cleaned, land, SIMPLIFY_M, ne_loc)
+    overview = _encode(ids, cleaned, land, OVERVIEW_SIMPLIFY_M, ne_loc)
 
     labels: dict[str, tuple[float, float]] = {}
     points: dict[str, shapely.Point] = {}

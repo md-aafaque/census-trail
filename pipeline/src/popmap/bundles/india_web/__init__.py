@@ -9,7 +9,7 @@ borders stay identical, and encoded as TopoJSON.
 from popmap.datasets import india_boundaries, india_population
 
 BUNDLE_ID = "india-web"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 INPUTS = (
     f"{india_population.DATASET_ID}@{india_population.VERSION}",
     f"{india_boundaries.DATASET_ID}@{india_boundaries.VERSION}",
@@ -40,6 +40,12 @@ QUANTIZATION = 1_000_000  # TopoJSON grid, about 3 m. At 100,000 (30 m) and 300,
 LAND_BUFFER_M = 1_000.0  # outline within this of neighbouring land is a land border
 NEIGHBOUR_MIN_HALF_WIDTH_M = 2_000.0  # neighbouring land must be over 4 km wide somewhere
 NEIGHBOUR_MIN_AREA_M2 = 1e9  # and cover at least 1,000 km² (map units): countries, not estuaries
+# F-06: the claims bordering India's administered districts, and how far a stretch of their edge
+# may lie from Natural Earth's "Line of control" to be called the Line of Control.
+CLAIM_PAKISTAN_CHINA = "datameet.data-not-available"
+CLAIM_AKSAI_CHIN = "lsib.aksai-chin-in-leh"
+# Natural Earth is drawn at 1:10m: 671 of the 740 km edge lies within 20 km of it (2026-12-12).
+LOC_MATCH_M = 20_000.0
 MAX_ZOOM = 10  # the explorer stops here; the shapes are approximate anyway (ADR-0012)
 GZIP_BUDGET_BYTES = 1_000_000  # UX budget: India district boundaries, gzipped
 OVERVIEW_GZIP_BUDGET_BYTES = 300_000  # the overview is on the first view's critical path

@@ -1,7 +1,9 @@
 """Natural Earth (naturalearthdata.com): public-domain cartographic layers.
 
-Used only to tell India's land border from its coast when the web bundle draws the outline.
-No figure shown to users comes from it. Files come from Natural Earth's own download host.
+Used to tell India's land border from its coast when the web bundle draws the outline, and to
+identify which stretches of the limit of census enumeration are the Line of Control and the
+Line of Actual Control (F-06). No figure shown to users comes from it. Files come from Natural
+Earth's own download host.
 """
 
 from collections.abc import Collection
@@ -19,6 +21,11 @@ _FILES: tuple[tuple[str, str, str], ...] = (
         "land-10m",
         "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip",
         "ne_10m_land.zip",
+    ),
+    (
+        "boundary-lines-land-10m",
+        "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_boundary_lines_land.zip",
+        "ne_10m_admin_0_boundary_lines_land.zip",
     ),
 )
 

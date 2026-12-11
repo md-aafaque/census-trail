@@ -138,8 +138,9 @@ def test_decoder_meets_the_contract_shared_with_the_web_app() -> None:
         assert (order[unit], census_round) not in decoded
 
 
-def test_natural_earth_land_comes_from_its_own_host() -> None:
+def test_natural_earth_files_come_from_its_own_host() -> None:
     specs = natural_earth.file_specs()
-    assert [s.key for s in specs] == ["land-10m"]
-    assert specs[0].official_url.startswith("https://naciscdn.org/naturalearth/10m/")
-    assert specs[0].expected_formats == frozenset({"shapefile-zip"})
+    assert [s.key for s in specs] == ["land-10m", "boundary-lines-land-10m"]
+    for spec in specs:
+        assert spec.official_url.startswith("https://naciscdn.org/naturalearth/10m/")
+        assert spec.expected_formats == frozenset({"shapefile-zip"})

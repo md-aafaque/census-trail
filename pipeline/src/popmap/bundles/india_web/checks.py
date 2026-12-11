@@ -7,7 +7,8 @@
   flags, notes, method and denominator.
 - V-WEB-4: units, notes, sources and cell locators are complete and agree with the dataset.
 - V-WEB-5: files stay within the size budget.
-- V-WEB-6: land border and coast together make up India's whole outline.
+- V-WEB-6: land border, claimed border and coast together make up India's whole outline; the
+  Line of Control and Line of Actual Control are not empty.
 - V-WEB-7: the overview (the explorer's first view) is the same coverage drawn coarser: every
   district and claim once, valid shapes, shared edges, areas close to the published ones, and an
   outline whose land border and coast add up.
@@ -317,17 +318,27 @@ def _line_findings(result: CheckResult, topology: dict[str, Any]) -> None:
         return length / 1000
 
     total = km(outline.boundary)
-    land, coast = km(lines["landBorder"]), km(lines["coast"])
-    result.compared = 2
+    land, coast, claimed = (km(lines[k]) for k in ("landBorder", "coast", "claimedBorder"))
+    loc, lac = km(lines["loc"]), km(lines["lac"])
+    result.compared = 5
     result.notes.append(
-        f"outline {total:,.0f} km = land border {land:,.0f} km + coast {coast:,.0f} km "
-        f"({100 * (land + coast - total) / total:+.2f}%)"
+        f"outline {total:,.0f} km = land border {land:,.0f} km + claimed border {claimed:,.0f} km"
+        f" + coast {coast:,.0f} km ({100 * (land + claimed + coast - total) / total:+.2f}%)"
     )
-    if abs(land + coast - total) > LINE_TOLERANCE * total:
+    result.notes.append(f"Line of Control {loc:,.0f} km; Line of Actual Control {lac:,.0f} km")
+    if abs(land + claimed + coast - total) > LINE_TOLERANCE * total:
         result.findings.append(
-            _finding(result.check, "*", "length", round(land + coast - total, 1), "mismatch")
+            _finding(
+                result.check, "*", "length", round(land + claimed + coast - total, 1), "mismatch"
+            )
         )
-    for name, length in (("landBorder", land), ("coast", coast)):
+    for name, length in (
+        ("landBorder", land),
+        ("coast", coast),
+        ("claimedBorder", claimed),
+        ("loc", loc),
+        ("lac", lac),
+    ):
         if length <= 0:
             result.findings.append(_finding(result.check, name, "length", 0, "empty"))
 
