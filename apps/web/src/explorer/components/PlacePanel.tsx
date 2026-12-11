@@ -16,6 +16,8 @@ interface Props {
   unitIndex: number;
   varId: string;
   round: number;
+  /** The year is between censuses: its figures are interpolated. */
+  between?: boolean;
   theme: Theme;
   paint: UnitPaint | undefined;
   rank: { rank: number; of: number } | null;
@@ -187,7 +189,9 @@ export function PlacePanel(props: Props) {
       </figure>
 
       <section className="mt-5">
-        <h3 className="text-sm font-semibold">Census {round}</h3>
+        <h3 className="text-sm font-semibold">
+          {props.between ? `${round}, between censuses (interpolated)` : `Census ${round}`}
+        </h3>
         <dl className="mt-1.5">
           {rows.map((row) => {
             const d = bundle.docs[row.varId];

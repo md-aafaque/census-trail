@@ -64,12 +64,14 @@ const CLASS_LABEL: Record<string, string> = {
   observed: "Census count",
   adjusted: "Census figure on 2011 boundaries",
   "source-estimated": "Census office estimate",
+  interpolated: "Interpolated by pop-map",
 };
 
 const DERIVED_LABEL: Record<string, string> = {
   observed: "From census counts",
   adjusted: "From census figures on 2011 boundaries",
   "source-estimated": "From census office estimates",
+  interpolated: "Interpolated by pop-map",
 };
 
 export function kindOfFigure(valueClass: string | null, derived: boolean): string {
@@ -78,7 +80,9 @@ export function kindOfFigure(valueClass: string | null, derived: boolean): strin
 }
 
 /** The legend footer: which kind of figure the whole map shows. */
-export function legendClassLine(round: number): string {
+export function legendClassLine(round: number, between = false): string {
+  if (between)
+    return `Values for ${round} interpolated by pop-map between each district's censuses`;
   return round === 2011
     ? "Census 2011 counts"
     : `Census ${round} figures, re-expressed on 2011 districts by the census office`;
@@ -91,7 +95,9 @@ export const FLAG_TEXT: Record<string, string> = {
     "The area covered changed between the two censuses, so the census's own comparable growth is shown.",
   "not-comparable": "Not comparable with later years; see the note.",
   "includes-source-estimates": "Includes census office estimates for some of its parts.",
-  "interpolated-gap": "A gap in this series was filled by interpolation.",
+  "interpolated-gap": "Interpolated across a census that was not held here.",
+  "estimate-endpoint": "Interpolated from a census office estimate.",
+  step: "A growth figure covers a whole census interval; this is the interval containing the year.",
 };
 
 export const METHOD_TEXT: Record<string, string> = {
@@ -103,6 +109,12 @@ export const METHOD_TEXT: Record<string, string> = {
     "The census's own comparable growth figure, because the area covered changed.",
   "growth.annual.comparable.v1":
     "Average yearly change worked out from the census's comparable growth figure.",
+  "interpolation.geometric.v1":
+    "Interpolated by pop-map: a constant rate of growth between the two censuses. Not a census figure.",
+  "interpolation.density.v1":
+    "Interpolated persons divided by the census area. Not a census figure.",
+  "interpolation.sex_ratio.v1":
+    "Interpolated females per 1,000 interpolated males. Not a census figure.",
 };
 
 /** The same reasons, short enough for a table cell. */

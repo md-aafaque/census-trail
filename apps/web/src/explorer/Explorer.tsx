@@ -30,7 +30,11 @@ import { onScale, paintDistricts } from "./paint";
 import { unitBounds, type Bounds } from "./bounds";
 import { buildGeometry, buildGeometryInSteps, CLAIM_BASE, type MapGeometry } from "./map/geometry";
 import type { HoverInfo, Padding } from "./map/MapView";
-import { useViewState } from "./state";
+import { nearestRound, ROUNDS, useViewState } from "./state";
+import { BETWEEN_NOTES, discontinuityIn, docsAtYear, interpAt } from "./between";
+
+/** The census round at or before a year. */
+const nearestBelow = (year: number) => [...ROUNDS].reverse().find((r) => r <= year) ?? ROUNDS[0];
 import { useTheme } from "./theme";
 import { Legend } from "./components/Legend";
 import { PlacePanel } from "./components/PlacePanel";
@@ -183,9 +187,26 @@ export default function Explorer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, varId, mapReady]);
 
-  const doc = docs[varId];
   const units = meta?.units;
   const index = meta?.index;
+  // At a year between censuses (F-02), that year is added to every variable as one more round.
+  const betweenYear = state.between && !ROUNDS.includes(state.round);
+  const yearDocs = useMemo(
+    () =>
+      state.between && units
+        ? docsAtYear(
+            docs,
+            state.round,
+            units.map((u) => u.areaKm2),
+          )
+        : docs,
+    [docs, state.between, state.round, units],
+  );
+  const doc = yearDocs[varId];
+  const notes = useMemo(() => ({ ...(meta?.notes ?? {}), ...BETWEEN_NOTES }), [meta]);
+  const blocked = betweenYear
+    ? discontinuityIn(nearestBelow(state.round), nearestBelow(state.round) + 10)
+    : undefined;
   const selected = state.place && index ? (index.get(state.place) ?? null) : null;
 
   const painted = useMemo(
@@ -220,8 +241,13 @@ export default function Explorer() {
       const o = observation(persons, r, 0);
       out.set(r, { value: o.value, flags: o.flags });
     }
+    const atYear = yearDocs["pop.persons"];
+    if (state.between && atYear) {
+      const o = observation(atYear, state.round, 0);
+      out.set(state.round, { value: o.value, flags: o.flags });
+    }
     return out;
-  }, [docs]);
+  }, [docs, yearDocs, state.between, state.round]);
 
   const offRound = useMemo(() => {
     if (!units || !index || !doc) return null;
@@ -306,15 +332,20 @@ export default function Explorer() {
       const parent = meta.units[index.get(unit.parent ?? "") ?? -1];
       const o = observation(doc, state.round, hover.id);
       const shown = onScale(varId, o);
-      const note = o.notes[0] ? meta.notes[o.notes[0]]?.summary : null;
+      const note = o.notes[0] ? notes[o.notes[0]]?.summary : null;
+      const span = interpAt(doc, state.round, hover.id).interp;
       tooltip = {
         title: `${unit.name} · ${parent?.name ?? ""}`,
         value: o.value !== null ? formatVar(varId, o.value) : null,
         unit: VAR_UNIT[varId],
         meta:
-          o.status === "value"
-            ? `${o.year}${o.year !== state.round ? ` (census round ${state.round})` : ""} · ${kindOfFigure(o.valueClass, doc.derived)}`
-            : `${state.round} · ${NO_FIGURE_TEXT[o.status]}`,
+          o.status !== "value"
+            ? `${state.round} · ${NO_FIGURE_TEXT[o.status]}`
+            : span
+              ? `${state.round} · Interpolated by pop-map between the ${span.y0} and ${span.y1} censuses`
+              : o.flags.includes("step")
+                ? `${o.baseYear}–${o.year}, the census interval containing ${state.round} · ${kindOfFigure(o.valueClass, doc.derived)}`
+                : `${o.year}${o.year !== state.round && !betweenYear ? ` (census round ${state.round})` : ""} · ${kindOfFigure(o.valueClass, doc.derived)}`,
         extra:
           o.status === "value" && !shown && o.baseYear !== null
             ? `Growth over ${o.year - o.baseYear} years (${o.baseYear}–${o.year}): not on the per-census scale, which compares 10-year changes.${note ? ` ${note}` : ""}`
@@ -327,8 +358,8 @@ export default function Explorer() {
 
   const bundle = meta && {
     units: meta.units,
-    docs,
-    notes: meta.notes,
+    docs: yearDocs,
+    notes,
     sources: meta.sources,
     locators,
   };
@@ -363,7 +394,8 @@ export default function Explorer() {
             focus={focus}
             maxZoom={meta.manifest.geometry.maxZoom}
             padding={padding}
-            reducedMotion={reducedMotion}
+            // Year by year the colours change a little at a time: no cross-fade.
+            reducedMotion={reducedMotion || state.between}
             label={mapLabel}
             onHover={setHover}
             // On a phone the sheet covers the map's foot, so the map brings the place into view;
@@ -381,6 +413,17 @@ export default function Explorer() {
               {mapReady
                 ? "The detailed district shapes could not be loaded. The map shows simplified shapes; the figures are not affected."
                 : "Loading the district map…"}
+            </p>
+          </div>
+        )}
+        {state.view === "map" && mapReady && blocked && (
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-3">
+            <p
+              role="status"
+              className="max-w-md rounded-xl bg-surface/95 px-3 py-2 text-center text-xs text-ink-2 shadow-[var(--shadow-float)]"
+            >
+              {BETWEEN_NOTES[`pop-map.between.${blocked.year}`].summary} A smooth curve would hide
+              what happened, so these years have no values.
             </p>
           </div>
         )}
@@ -404,6 +447,7 @@ export default function Explorer() {
             <Legend
               varId={varId}
               round={state.round}
+              between={betweenYear}
               theme={theme}
               facts={painted.facts}
               offRound={offRound}
@@ -429,6 +473,7 @@ export default function Explorer() {
             unitIndex={selected}
             varId={varId}
             round={state.round}
+            between={betweenYear}
             theme={theme}
             paint={painted.paints.get(selected)}
             rank={rank}
@@ -441,6 +486,10 @@ export default function Explorer() {
       <Timeline
         round={state.round}
         onRound={(round) => update({ round })}
+        between={state.between}
+        onBetween={(between) =>
+          update({ between, round: between ? state.round : nearestRound(state.round) })
+        }
         india={india}
         onIndia={() => choose(units?.findIndex((u) => u.level === "country") ?? null, false)}
         compact={mobile}

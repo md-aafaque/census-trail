@@ -66,8 +66,10 @@ export function HistoryChart({ doc, unitIndex, round, theme, width, height, form
 
   const ticks: number[] = [];
   for (let t = lo; t <= hi + step / 2; t += step) ticks.push(t);
-  const now = ROUNDS.indexOf(round);
-  const last = points[now]?.obs.value;
+  // The year shown, as a position between the census ticks (it may fall between censuses).
+  const now = (round - ROUNDS[0]) / (ROUNDS[1] - ROUNDS[0]);
+  const census = ROUNDS.includes(round);
+  const last = observation(doc, round, unitIndex).value;
 
   return (
     <svg
@@ -136,6 +138,17 @@ export function HistoryChart({ doc, unitIndex, round, theme, width, height, form
           />
         );
       })}
+      {!census && last !== null && (
+        // A year between censuses: the interpolated value, hollow and dashed (not a census).
+        <circle
+          cx={x(now)}
+          cy={y(last)}
+          r={5}
+          className="fill-surface stroke-ink"
+          strokeWidth={1.5}
+          strokeDasharray="2 1.5"
+        />
+      )}
       {last !== null && last !== undefined && (
         // Beside the last census (the chart keeps a margin for it); above any other point, so
         // it never sits on the later ones, or below when the point is at the top.

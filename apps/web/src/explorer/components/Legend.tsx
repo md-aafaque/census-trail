@@ -14,6 +14,8 @@ interface Props {
   theme: Theme;
   facts: PaintFacts;
   offRound: string | null;
+  /** The year shown is between censuses: its values are interpolated. */
+  between?: boolean;
   growth: GrowthMeasure | null;
   onGrowth: (m: GrowthMeasure) => void;
   onInfo: () => void;
@@ -216,7 +218,7 @@ export function Legend(props: Props) {
     <>
       {props.offRound && <p className="mt-2 text-xs text-ink-2">{props.offRound}</p>}
       <p className="mt-2.5 border-t border-line pt-2 text-xs text-ink-3">
-        {legendClassLine(round)}
+        {legendClassLine(round, props.between)}
         <br />
         2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
       </p>
@@ -275,8 +277,12 @@ export function Legend(props: Props) {
           footer
         ) : (
           <p className="mt-1.5 text-xs text-ink-3">
-            {round === 2011 ? "Census 2011 counts" : `Census ${round} figures on 2011 districts`} ·
-            boundaries approximate
+            {props.between
+              ? `${round}: interpolated between censuses`
+              : round === 2011
+                ? "Census 2011 counts"
+                : `Census ${round} figures on 2011 districts`}{" "}
+            · boundaries approximate
           </p>
         )}
       </section>

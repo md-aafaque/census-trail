@@ -13,6 +13,16 @@ export interface ViewState {
   growth: GrowthMeasure;
   place: string | null;
   view: "map" | "table";
+  /** "Years between censuses" (F-02): any year 1901–2011, interpolated between censuses. */
+  between: boolean;
+}
+
+export const FIRST_YEAR = ROUNDS[0];
+export const LAST_YEAR = ROUNDS[ROUNDS.length - 1];
+
+/** The census round nearest to a year (the later one on a tie). */
+export function nearestRound(year: number): number {
+  return ROUNDS.reduce((best, r) => (Math.abs(r - year) <= Math.abs(best - year) ? r : best));
 }
 
 export const DEFAULT_STATE: ViewState = {
@@ -21,6 +31,7 @@ export const DEFAULT_STATE: ViewState = {
   growth: "interval",
   place: null,
   view: "map",
+  between: false,
 };
 
 const PLACE = /^in\.c2011\.(country|state|district)\.\d{2,3}$/;
@@ -28,14 +39,17 @@ const PLACE = /^in\.c2011\.(country|state|district)\.\d{2,3}$/;
 export function parseState(search: string): ViewState {
   const q = new URLSearchParams(search);
   const layer = q.get("layer");
-  const round = Number(q.get("year"));
+  const year = Number(q.get("year"));
   const place = q.get("place");
+  const between = q.get("between") === "1";
+  const inRange = Number.isInteger(year) && year >= FIRST_YEAR && year <= LAST_YEAR;
   return {
     layer: LAYERS.includes(layer as LayerId) ? (layer as LayerId) : DEFAULT_STATE.layer,
-    round: ROUNDS.includes(round) ? round : DEFAULT_STATE.round,
+    round: !inRange ? DEFAULT_STATE.round : between ? year : nearestRound(year),
     growth: q.get("growth") === "annual" ? "annual" : "interval",
     place: place && PLACE.test(place) ? place : null,
     view: q.get("view") === "table" ? "table" : "map",
+    between,
   };
 }
 
@@ -46,6 +60,7 @@ export function serializeState(state: ViewState): string {
   if (state.growth !== DEFAULT_STATE.growth) q.set("growth", state.growth);
   if (state.place) q.set("place", state.place);
   if (state.view !== DEFAULT_STATE.view) q.set("view", state.view);
+  if (state.between) q.set("between", "1");
   const text = q.toString();
   return text ? `?${text}` : "";
 }

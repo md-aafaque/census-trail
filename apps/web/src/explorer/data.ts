@@ -71,6 +71,10 @@ interface RoundBlock {
   notes?: Record<string, string[]>;
   method?: Record<string, string | null>;
   basis?: Record<string, number | null>;
+  /** Only at a year between censuses (between.ts): the censuses a value comes from. */
+  interp?: Record<string, { r0: number; r1: number; y0: number; y1: number }>;
+  /** Only at a year between censuses: the census round a copied figure belongs to. */
+  src?: Record<string, number>;
 }
 
 export interface ValuesDoc {

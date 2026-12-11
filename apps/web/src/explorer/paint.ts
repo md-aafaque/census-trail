@@ -65,7 +65,8 @@ export function paintDistricts(
       paints.set(index, { colour: map.noFigure, pattern: "hatch", classIndex: null });
       return;
     }
-    const estimated = obs.valueClass === "source-estimated";
+    const estimated =
+      obs.valueClass === "source-estimated" || obs.flags.includes("estimate-endpoint");
     if (estimated) facts.estimate = true;
     if (!scale || !colours) {
       // Symbols layer (population): districts stay neutral; circles carry the value.

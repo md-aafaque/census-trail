@@ -11,6 +11,7 @@ import {
   type Unit,
   type ValuesDoc,
 } from "./data";
+import { interpAt } from "./between";
 import { formatNumber } from "./format";
 
 export interface Cell {
@@ -124,6 +125,43 @@ export function provenance(
   if (obs.value === null) return model;
 
   const add = (cell: Cell | null) => cell && model.cells.push(cell);
+
+  // A year between censuses (between.ts): a census figure carried into it keeps its own source;
+  // an interpolated value shows its formula and the census cells at both ends.
+  const { interp, src } = interpAt(doc, round, unitIndex);
+  if (src !== undefined && src !== round) return provenance(b, varId, unitIndex, src);
+  if (interp) {
+    const { r0, r1, y0, y1 } = interp;
+    const at = (v: string, r: number) => count(b, v, unitIndex, r);
+    const curve = (v: string) => {
+      const p0 = at(v, r0);
+      const p1 = at(v, r1);
+      return p0 === null || p1 === null
+        ? null
+        : `${formatNumber(p0, 0)} × (${formatNumber(p1, 0)} ÷ ${formatNumber(p0, 0)})^(${round - y0}/${y1 - y0})`;
+    };
+    const ends = (v: string, label: string) => {
+      add(countCell(b, v, unitIndex, r0, `${label}, ${y0}`));
+      add(countCell(b, v, unitIndex, r1, `${label}, ${y1}`));
+    };
+    if (varId === "density.persons_per_km2") {
+      const area = obs.basis === "rule" || obs.basis === null ? unit.areaKm2 : obs.basis;
+      const persons = curve("pop.persons");
+      if (persons) model.formula = `= ${persons} persons ÷ ${formatNumber(area, 2)} km²`;
+      ends("pop.persons", "Persons");
+    } else if (varId === "sex_ratio.females_per_1000_males") {
+      const f = curve("pop.females");
+      const m = curve("pop.males");
+      if (f && m) model.formula = `= [${f}] females ÷ [${m}] males × ${formatNumber(1000, 0)}`;
+      ends("pop.females", "Females");
+      ends("pop.males", "Males");
+    } else {
+      const c = curve(varId);
+      if (c) model.formula = `= ${c}`;
+      ends(varId, "Count");
+    }
+    return model;
+  }
   if (!doc.derived) {
     add(countCell(b, varId, unitIndex, round, "Count"));
     return model;

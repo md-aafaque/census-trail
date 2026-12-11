@@ -10,6 +10,7 @@ describe("URL state (F-11)", () => {
       growth: "interval",
       place: null,
       view: "map",
+      between: false,
     });
   });
 
@@ -22,14 +23,23 @@ describe("URL state (F-11)", () => {
       growth: "annual",
       place: "in.c2011.district.140",
       view: "table",
+      between: false,
     });
   });
 
   it("ignores values it does not know instead of guessing", () => {
     expect(
-      parseState("?layer=religion&year=1995&growth=monthly&place=../../etc&view=globe"),
+      parseState("?layer=religion&year=1795&growth=monthly&place=../../etc&view=globe"),
     ).toEqual(DEFAULT_STATE);
     expect(parseState("?year=2021").round).toBe(2011);
+  });
+
+  it("snaps a year between censuses to the nearest census unless every year is on", () => {
+    expect(parseState("?year=1987").round).toBe(1991);
+    expect(parseState("?year=1987&between=1")).toMatchObject({ round: 1987, between: true });
+    expect(serializeState({ ...DEFAULT_STATE, round: 1987, between: true })).toBe(
+      "?year=1987&between=1",
+    );
     expect(parseState("?place=in.c2011.district.1400").place).toBeNull();
   });
 
@@ -47,6 +57,7 @@ describe("URL state (F-11)", () => {
         growth: "interval",
         place: "in.c2011.state.09",
         view: "map",
+        between: false,
       },
       {
         layer: "growth",
@@ -54,6 +65,7 @@ describe("URL state (F-11)", () => {
         growth: "annual",
         place: "in.c2011.district.001",
         view: "table",
+        between: false,
       },
       {
         layer: "sexratio",
@@ -61,6 +73,7 @@ describe("URL state (F-11)", () => {
         growth: "interval",
         place: "in.c2011.country.00",
         view: "map",
+        between: false,
       },
     ];
     for (const s of states) expect(parseState(serializeState(s))).toEqual(s);
