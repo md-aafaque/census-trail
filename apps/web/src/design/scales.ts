@@ -76,8 +76,25 @@ const sexRatio: ClassedScale = {
   },
 };
 
+/** Compare (F-03): change per year between any two censuses, on the growth-per-year scale. */
+const changePersons: ClassedScale = { ...growthAnnual, varId: "change.persons_annual_pct" };
+
+/**
+ * Compare: change in the sex ratio per ten years. Over 1901–2011, 90% of districts fall between
+ * −13 and +9 per decade; over 2001–2011, between −23 and +41 (measured 2026-12-11).
+ */
+const changeSexRatio: ClassedScale = {
+  varId: "change.sex_ratio_per_decade",
+  kind: "diverging",
+  breaks: [-20, -10, 0, 10, 20, 30, 50],
+  midpoint: 0,
+  colours: growthColours,
+};
+
 export const scales: Readonly<Record<string, ClassedScale>> = Object.fromEntries(
-  [density, growthPerCensusInterval, growthAnnual, sexRatio].map((s) => [s.varId, s]),
+  [density, growthPerCensusInterval, growthAnnual, sexRatio, changePersons, changeSexRatio].map(
+    (s) => [s.varId, s],
+  ),
 );
 
 /**

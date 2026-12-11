@@ -126,6 +126,40 @@ export function provenance(
 
   const add = (cell: Cell | null) => cell && model.cells.push(cell);
 
+  // Compare (compare.ts): a change between two censuses, from the census figures at both ends.
+  if (varId.startsWith("change.")) {
+    const span = interpAt(doc, round, unitIndex).interp;
+    if (!span) return model;
+    const { r0, r1, y0, y1 } = span;
+    const years = y1 - y0;
+    if (varId === "change.persons_annual_pct") {
+      const a = count(b, "pop.persons", unitIndex, r0);
+      const z = count(b, "pop.persons", unitIndex, r1);
+      if (a !== null && z !== null) {
+        model.formula = `= ((${formatNumber(z, 0)} ÷ ${formatNumber(a, 0)})^(1/${years}) − 1) × 100`;
+        model.cells.push({
+          label: "Total change",
+          text: `${formatNumber(((z - a) / a) * 100, 1)}% over ${years} years, ${z >= a ? "+" : "−"}${formatNumber(Math.abs(z - a), 0)} people`,
+          links: [],
+        });
+      }
+      add(countCell(b, "pop.persons", unitIndex, r0, `Persons, ${y0}`));
+      add(countCell(b, "pop.persons", unitIndex, r1, `Persons, ${y1}`));
+    } else {
+      const s0 = count(b, "sex_ratio.females_per_1000_males", unitIndex, r0);
+      const s1 = count(b, "sex_ratio.females_per_1000_males", unitIndex, r1);
+      if (s0 !== null && s1 !== null) {
+        model.formula = `= (${formatNumber(s1, 1)} − ${formatNumber(s0, 1)}) ÷ ${years} × 10`;
+      }
+      for (const r of [r0, r1]) {
+        const y = r === r0 ? y0 : y1;
+        add(countCell(b, "pop.females", unitIndex, r, `Females, ${y}`));
+        add(countCell(b, "pop.males", unitIndex, r, `Males, ${y}`));
+      }
+    }
+    return model;
+  }
+
   // A year between censuses (between.ts): a census figure carried into it keeps its own source;
   // an interpolated value shows its formula and the census cells at both ends.
   const { interp, src } = interpAt(doc, round, unitIndex);

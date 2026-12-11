@@ -23,6 +23,10 @@ interface Props {
   rank: { rank: number; of: number } | null;
   approximateNote: string;
   mobile: boolean;
+  /** The variable drawn in the history chart, when it differs from the key figure's (compare). */
+  chartVar?: string;
+  /** Comparing: the earlier census of the change shown. */
+  from?: number;
   onClose: () => void;
   /** Pins (F-04): whether this place is pinned, whether more can be, and the others pinned. */
   pinned: boolean;
@@ -51,6 +55,7 @@ function levelLine(unit: Unit, units: Unit[]): string {
 
 export function PlacePanel(props: Props) {
   const { bundle, unitIndex, varId, round, theme } = props;
+  const chartVar = props.chartVar ?? varId;
   const unit = bundle.units[unitIndex];
   const [open, setOpen] = useState<string | null>(null);
   const doc = bundle.docs[varId];
@@ -135,7 +140,7 @@ export function PlacePanel(props: Props) {
 
       <section className="mt-4">
         <div className="text-sm text-ink-2">
-          {VAR_TITLE[varId]}, {round}
+          {VAR_TITLE[varId]}, {props.from ? `${props.from}–${round}` : round}
         </div>
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
           <span className="text-3xl font-semibold leading-9 tracking-tight [font-variant-numeric:proportional-nums]">
@@ -195,17 +200,17 @@ export function PlacePanel(props: Props) {
 
       <figure className="mt-5">
         <figcaption className="text-sm font-semibold">
-          {VAR_TITLE[varId]} in every census
+          {VAR_TITLE[chartVar]} in every census
         </figcaption>
         <div className="mt-2">
           <HistoryChart
-            doc={doc}
+            doc={bundle.docs[chartVar] ?? doc}
             unitIndex={unitIndex}
             round={round}
             theme={theme}
             width={props.mobile ? 312 : 352}
             height={props.mobile ? 128 : 150}
-            format={(v) => formatVar(varId, v)}
+            format={(v) => formatVar(chartVar, v)}
             others={props.pins.map((p, i) => ({ unitIndex: p.unitIndex, dash: PIN_DASHES[i] }))}
           />
         </div>

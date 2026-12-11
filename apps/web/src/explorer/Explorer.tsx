@@ -25,13 +25,15 @@ import {
   type Unit,
   type ValuesDoc,
 } from "./data";
-import { formatVar } from "./format";
+import { formatSignedPercent, formatVar } from "./format";
 import { onScale, paintDistricts } from "./paint";
 import { unitBounds, type Bounds } from "./bounds";
 import { buildGeometry, buildGeometryInSteps, CLAIM_BASE, type MapGeometry } from "./map/geometry";
 import type { HoverInfo, Padding } from "./map/MapView";
 import { MAX_PINS, nearestRound, ROUNDS, useViewState } from "./state";
 import { BETWEEN_NOTES, discontinuityIn, docsAtYear, interpAt } from "./between";
+import { CHANGE_PERSONS, CHANGE_SEX_RATIO, changeDoc, changeVar, COMPARE_NOTES } from "./compare";
+import { CompareBar, SwipeDivider } from "./components/CompareBar";
 
 /** The census round at or before a year. */
 const nearestBelow = (year: number) => [...ROUNDS].reverse().find((r) => r <= year) ?? ROUNDS[0];
@@ -91,12 +93,15 @@ export default function Explorer() {
   const [focus, setFocus] = useState<{ bounds: Bounds; key: string } | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const varId = layerVar(state.layer, state.growth);
+  /** The layer's own variable; when comparing as a change map, the change variable is shown. */
+  const baseVar = layerVar(state.layer, state.growth);
+  const cmpVar = state.compare === "change" ? changeVar(baseVar) : null;
+  const varId = cmpVar ?? baseVar;
   const closeSources = useCallback(() => setSourcesOpen(false), []);
   // The link the page was opened with: its place is zoomed to once the shapes are in, and its
   // variable is fetched with the first view.
   const [linkedPlace] = useState(state.place);
-  const [firstVar] = useState(varId);
+  const [firstVar] = useState(baseVar);
   const [mapReady, setMapReady] = useState(false);
   const onMapReady = useCallback(() => setMapReady(true), []);
   const haveDetail = shapes?.detail ?? false;
@@ -165,9 +170,16 @@ export default function Explorer() {
   useEffect(() => {
     if (!meta) return;
     const abort = new AbortController();
-    const wanted = mapReady
-      ? [varId, ...meta.manifest.variables.filter((v) => v !== varId)]
-      : [varId];
+    // A change map is built from the counts and the growth figures (for comparability), so it
+    // needs them at once; so do years between censuses.
+    const now = [
+      baseVar,
+      ...(cmpVar || state.between ? ["pop.persons", "growth.pct"] : []),
+      ...(cmpVar === CHANGE_SEX_RATIO || state.between
+        ? ["sex_ratio.females_per_1000_males", "pop.males", "pop.females"]
+        : []),
+    ];
+    const wanted = [...new Set(mapReady ? [...now, ...meta.manifest.variables] : now)];
     (async () => {
       for (const v of wanted) {
         if (docs[v]) continue;
@@ -185,7 +197,7 @@ export default function Explorer() {
     return () => abort.abort();
     // Docs and locators already loaded are skipped inside, so they are not dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, varId, mapReady]);
+  }, [meta, baseVar, cmpVar, state.between, mapReady]);
 
   const units = meta?.units;
   const index = meta?.index;
@@ -202,8 +214,25 @@ export default function Explorer() {
         : docs,
     [docs, state.between, state.round, units],
   );
-  const doc = yearDocs[varId];
-  const notes = useMemo(() => ({ ...(meta?.notes ?? {}), ...BETWEEN_NOTES }), [meta]);
+  const change = useMemo(
+    () => (cmpVar ? changeDoc(docs, cmpVar, state.from, state.round) : null),
+    [cmpVar, docs, state.from, state.round],
+  );
+  const doc = change ? change.doc : yearDocs[varId];
+  // Side by side: the earlier census on the left, in the same colours.
+  const swipePaints = useMemo(
+    () =>
+      state.compare === "swipe" && units && docs[baseVar]
+        ? paintDistricts(docs[baseVar], state.from, units, theme).paints
+        : null,
+    [state.compare, units, docs, baseVar, state.from, theme],
+  );
+  const cameraBus = useMemo(() => new EventTarget(), []);
+  const [swipeAt, setSwipeAt] = useState(0.5);
+  const notes = useMemo(
+    () => ({ ...(meta?.notes ?? {}), ...BETWEEN_NOTES, ...COMPARE_NOTES }),
+    [meta],
+  );
   const blocked = betweenYear
     ? discontinuityIn(nearestBelow(state.round), nearestBelow(state.round) + 10)
     : undefined;
@@ -216,7 +245,7 @@ export default function Explorer() {
 
   const circleMaxPx = mobile ? 10 : 18;
   const symbols = useMemo<FeatureCollection<Point, { r: number }> | null>(() => {
-    if (!units || !doc || state.layer !== "population") return null;
+    if (!units || !doc || state.layer !== "population" || cmpVar) return null;
     return {
       type: "FeatureCollection",
       features: units.flatMap((u, i) => {
@@ -231,7 +260,7 @@ export default function Explorer() {
         ];
       }),
     };
-  }, [units, doc, state.layer, state.round, circleMaxPx]);
+  }, [units, doc, state.layer, state.round, circleMaxPx, cmpVar]);
 
   const india = useMemo(() => {
     const persons = docs["pop.persons"];
@@ -333,7 +362,8 @@ export default function Explorer() {
       const o = observation(doc, state.round, hover.id);
       const shown = onScale(varId, o);
       const note = o.notes[0] ? notes[o.notes[0]]?.summary : null;
-      const span = interpAt(doc, state.round, hover.id).interp;
+      const span = cmpVar ? undefined : interpAt(doc, state.round, hover.id).interp;
+      const parts = change?.parts[hover.id];
       tooltip = {
         title: `${unit.name} · ${parent?.name ?? ""}`,
         value: o.value !== null ? formatVar(varId, o.value) : null,
@@ -343,22 +373,28 @@ export default function Explorer() {
             ? `${state.round} · ${NO_FIGURE_TEXT[o.status]}`
             : span
               ? `${state.round} · Interpolated by pop-map between the ${span.y0} and ${span.y1} censuses`
-              : o.flags.includes("step")
-                ? `${o.baseYear}–${o.year}, the census interval containing ${state.round} · ${kindOfFigure(o.valueClass, doc.derived)}`
-                : `${o.year}${o.year !== state.round && !betweenYear ? ` (census round ${state.round})` : ""} · ${kindOfFigure(o.valueClass, doc.derived)}`,
+              : cmpVar
+                ? `${state.from}–${state.round} · ${kindOfFigure(o.valueClass, doc.derived)}`
+                : o.flags.includes("step")
+                  ? `${o.baseYear}–${o.year}, the census interval containing ${state.round} · ${kindOfFigure(o.valueClass, doc.derived)}`
+                  : `${o.year}${o.year !== state.round && !betweenYear ? ` (census round ${state.round})` : ""} · ${kindOfFigure(o.valueClass, doc.derived)}`,
         extra:
-          o.status === "value" && !shown && o.baseYear !== null
-            ? `Growth over ${o.year - o.baseYear} years (${o.baseYear}–${o.year}): not on the per-census scale, which compares 10-year changes.${note ? ` ${note}` : ""}`
-            : o.valueClass === "source-estimated" || o.status !== "value"
-              ? note
-              : null,
+          parts && cmpVar === CHANGE_PERSONS
+            ? `In all, ${formatSignedPercent(((parts.valueTo - parts.valueFrom) / parts.valueFrom) * 100, 1)} over ${parts.yearTo - parts.yearFrom} years (${formatVar("pop.persons", parts.valueFrom)} to ${formatVar("pop.persons", parts.valueTo)} people).`
+            : parts
+              ? `${formatVar("sex_ratio.females_per_1000_males", parts.valueFrom)} in ${parts.yearFrom}, ${formatVar("sex_ratio.females_per_1000_males", parts.valueTo)} in ${parts.yearTo}.`
+              : o.status === "value" && !shown && o.baseYear !== null
+                ? `Growth over ${o.year - o.baseYear} years (${o.baseYear}–${o.year}): not on the per-census scale, which compares 10-year changes.${note ? ` ${note}` : ""}`
+                : o.valueClass === "source-estimated" || o.status !== "value"
+                  ? note
+                  : null,
       };
     }
   }
 
   const bundle = meta && {
     units: meta.units,
-    docs: yearDocs,
+    docs: change && cmpVar ? { ...yearDocs, [cmpVar]: change.doc } : yearDocs,
     notes,
     sources: meta.sources,
     locators,
@@ -378,13 +414,85 @@ export default function Explorer() {
         theme={theme}
         onTheme={setTheme}
         mobile={mobile}
+        comparing={state.compare !== null}
+        onCompare={() =>
+          state.compare
+            ? update({ compare: null })
+            : update({
+                compare: changeVar(baseVar) ? "change" : "swipe",
+                between: false,
+                round: nearestRound(state.round === 1901 ? 1911 : state.round),
+                from: state.from < nearestRound(state.round) ? state.from : ROUNDS[0],
+              })
+        }
       />
       <main
         className={`relative min-h-0 flex-1 overflow-hidden ${selected !== null ? "panel-open" : ""}`}
         style={{ background: "var(--map-water)" }}
       >
+        {meta && state.compare === "swipe" && swipePaints && (
+          // The earlier census, left of the divider: a second map that follows the first.
+          <div
+            className="pointer-events-none absolute inset-0 z-[1]"
+            style={{ clipPath: `inset(0 ${(1 - swipeAt) * 100}% 0 0)` }}
+            aria-hidden="true"
+          >
+            <MapView
+              geometry={shapes?.geometry ?? null}
+              claims={meta.manifest.geometry.claims}
+              theme={theme}
+              paints={swipePaints}
+              symbols={null}
+              selected={selected}
+              focus={null}
+              maxZoom={meta.manifest.geometry.maxZoom}
+              padding={padding}
+              reducedMotion
+              label={`${VAR_TITLE[baseVar]} in ${state.from}`}
+              onHover={() => {}}
+              onSelect={() => {}}
+              onReady={() => {}}
+              cameraBus={cameraBus}
+              follow
+              interactive={false}
+            />
+          </div>
+        )}
+        {state.compare === "swipe" && state.view === "map" && (
+          <SwipeDivider
+            at={swipeAt}
+            onMove={setSwipeAt}
+            left={String(state.from)}
+            right={String(state.round)}
+          />
+        )}
+        {state.compare && state.view === "map" && (
+          <div
+            className={
+              mobile
+                ? "pointer-events-none absolute inset-x-2.5 top-2.5 z-20"
+                : "pointer-events-none absolute left-4 top-4 z-20"
+            }
+          >
+            <CompareBar
+              mode={state.compare}
+              onMode={(compare) => update({ compare })}
+              from={state.from}
+              onFrom={(from) => update({ from })}
+              to={state.round}
+              changeUnavailable={
+                changeVar(baseVar)
+                  ? null
+                  : "Growth already measures change between censuses: it has no change map."
+              }
+              onClose={() => update({ compare: null })}
+              compact={mobile}
+            />
+          </div>
+        )}
         {meta && (
           <MapView
+            cameraBus={cameraBus}
             geometry={shapes?.geometry ?? null}
             claims={meta.manifest.geometry.claims}
             theme={theme}
@@ -448,6 +556,7 @@ export default function Explorer() {
               varId={varId}
               round={state.round}
               between={betweenYear}
+              compare={state.compare ? { mode: state.compare, from: state.from } : null}
               theme={theme}
               facts={painted.facts}
               offRound={offRound}
@@ -479,6 +588,8 @@ export default function Explorer() {
             rank={rank}
             approximateNote={meta.manifest.attribution.approximateNote}
             mobile={mobile}
+            chartVar={baseVar}
+            from={cmpVar ? state.from : undefined}
             onClose={() => update({ place: null })}
             pinned={state.pins.includes(meta.units[selected].id)}
             canPin={state.pins.length < MAX_PINS}
@@ -502,10 +613,22 @@ export default function Explorer() {
       </main>
       <Timeline
         round={state.round}
-        onRound={(round) => update({ round })}
+        onRound={(round) =>
+          // Comparing needs an earlier census: the later one is never the first, nor the earlier.
+          state.compare
+            ? update({
+                round: Math.max(round, ROUNDS[1]),
+                from: state.from < Math.max(round, ROUNDS[1]) ? state.from : ROUNDS[0],
+              })
+            : update({ round })
+        }
         between={state.between}
         onBetween={(between) =>
-          update({ between, round: between ? state.round : nearestRound(state.round) })
+          update({
+            between,
+            compare: between ? null : state.compare,
+            round: between ? state.round : nearestRound(state.round),
+          })
         }
         india={india}
         onIndia={() => choose(units?.findIndex((u) => u.level === "country") ?? null, false)}

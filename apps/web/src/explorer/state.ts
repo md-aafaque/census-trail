@@ -17,6 +17,15 @@ export interface ViewState {
   between: boolean;
   /** Places pinned to compare their charts (F-04), at most MAX_PINS. */
   pins: string[];
+  /** Compare (F-03): two censuses as a change map or side by side; null when off. */
+  compare: "change" | "swipe" | null;
+  /** The earlier census when comparing (the later one is `round`). */
+  from: number;
+}
+
+/** The earlier census a comparison starts from by default: 1951, or the first census. */
+export function defaultFrom(round: number): number {
+  return round > 1951 ? 1951 : ROUNDS[0];
 }
 
 export const MAX_PINS = 4;
@@ -37,6 +46,8 @@ export const DEFAULT_STATE: ViewState = {
   view: "map",
   between: false,
   pins: [],
+  compare: null,
+  from: 1951,
 };
 
 const PLACE = /^in\.c2011\.(country|state|district)\.\d{2,3}$/;
@@ -48,13 +59,19 @@ export function parseState(search: string): ViewState {
   const place = q.get("place");
   const between = q.get("between") === "1";
   const inRange = Number.isInteger(year) && year >= FIRST_YEAR && year <= LAST_YEAR;
+  const compareParam = q.get("compare");
+  const compare = compareParam === "change" || compareParam === "swipe" ? compareParam : null;
+  const round = !inRange ? DEFAULT_STATE.round : between && !compare ? year : nearestRound(year);
+  const fromParam = Number(q.get("from"));
   return {
     layer: LAYERS.includes(layer as LayerId) ? (layer as LayerId) : DEFAULT_STATE.layer,
-    round: !inRange ? DEFAULT_STATE.round : between ? year : nearestRound(year),
+    round,
     growth: q.get("growth") === "annual" ? "annual" : "interval",
     place: place && PLACE.test(place) ? place : null,
     view: q.get("view") === "table" ? "table" : "map",
-    between,
+    between: between && !compare,
+    compare,
+    from: ROUNDS.includes(fromParam) && fromParam < round ? fromParam : defaultFrom(round),
     pins: [...new Set((q.get("pins") ?? "").split(","))]
       .filter((id) => PLACE.test(id))
       .slice(0, MAX_PINS),
@@ -70,6 +87,10 @@ export function serializeState(state: ViewState): string {
   if (state.view !== DEFAULT_STATE.view) q.set("view", state.view);
   if (state.between) q.set("between", "1");
   if (state.pins.length) q.set("pins", state.pins.join(","));
+  if (state.compare) {
+    q.set("compare", state.compare);
+    q.set("from", String(state.from));
+  }
   const text = q.toString();
   return text ? `?${text}` : "";
 }

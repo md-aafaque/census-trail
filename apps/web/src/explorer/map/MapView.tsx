@@ -71,6 +71,20 @@ interface Props {
   onSelect: (id: number | null) => void;
   /** Called once, when the first full view (shapes, colours and basemap) has been drawn. */
   onReady: () => void;
+  /**
+   * Swipe (F-03): the leading map announces each camera move on `cameraBus` ("camera" events);
+   * a following map (`follow`) starts at `camera` and copies every move.
+   */
+  cameraBus?: EventTarget;
+  follow?: boolean;
+  camera?: Camera | null;
+  /** A following map takes no input of its own. */
+  interactive?: boolean;
+}
+
+export interface Camera {
+  center: [number, number];
+  zoom: number;
 }
 
 type GeoJSONSetter = { setData?: (data: unknown) => void } | undefined;
@@ -193,7 +207,7 @@ export default function MapView(props: Props) {
       if (shaped.current) return;
       shaped.current = true;
       const current = latest.current;
-      if (current.selected === null) {
+      if (current.selected === null && !current.camera) {
         map.fitBounds(geometry.bounds, { padding: current.padding, animate: false });
       }
       paintClaims(map, current.claims, current.theme);
@@ -216,7 +230,9 @@ export default function MapView(props: Props) {
     const map = new MapLibreMap({
       container: container.current,
       style: buildStyle(p.theme, p.geometry),
-      bounds: p.geometry?.bounds ?? INDIA_BOUNDS,
+      ...(p.camera
+        ? { center: p.camera.center, zoom: p.camera.zoom }
+        : { bounds: p.geometry?.bounds ?? INDIA_BOUNDS }),
       fitBoundsOptions: { padding: p.padding },
       minZoom: 2.5,
       maxZoom: p.maxZoom,
@@ -225,6 +241,7 @@ export default function MapView(props: Props) {
         [20, -25],
         [150, 58],
       ],
+      interactive: p.interactive ?? true,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -278,6 +295,15 @@ export default function MapView(props: Props) {
       const found = map.queryRenderedFeatures(e.point, { layers: ["units-a"] })[0];
       return found && typeof found.id === "number" ? found.id : null;
     };
+    map.on("move", () => {
+      const c = map.getCenter();
+      if (latest.current.follow) return;
+      latest.current.cameraBus?.dispatchEvent(
+        new CustomEvent<Camera>("camera", {
+          detail: { center: [c.lng, c.lat], zoom: map.getZoom() },
+        }),
+      );
+    });
     map.on("mousemove", (e) => {
       const id = unitAt(e);
       if (id !== hovered.current) {
@@ -373,6 +399,19 @@ export default function MapView(props: Props) {
       duration: latest.current.reducedMotion || !armed.current ? 0 : 800,
     });
   }, [props.focus]);
+
+  // A following map (swipe) copies the leading map's camera.
+  useEffect(() => {
+    const map = mapRef.current;
+    const bus = props.cameraBus;
+    if (!map || !bus || !props.follow) return;
+    const on = (e: Event) => {
+      const { center, zoom } = (e as CustomEvent<Camera>).detail;
+      map.jumpTo({ center, zoom });
+    };
+    bus.addEventListener("camera", on);
+    return () => bus.removeEventListener("camera", on);
+  }, [props.cameraBus, props.follow]);
 
   // MapLibre styles its container as position: relative, so an outer box does the placing.
   return (

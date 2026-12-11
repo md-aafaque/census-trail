@@ -18,6 +18,9 @@ interface Props {
   theme: Theme;
   onTheme: (theme: Theme) => void;
   mobile: boolean;
+  /** Compare two censuses (F-03). */
+  comparing: boolean;
+  onCompare: () => void;
 }
 
 /** Layer choice is a radio group: arrow keys move between layers (roving focus). */
@@ -127,6 +130,15 @@ export function TopBar(props: Props) {
             </button>
             <button
               type="button"
+              onClick={props.onCompare}
+              aria-pressed={props.comparing}
+              aria-label="Compare two censuses"
+              className={`grid h-11 w-11 place-items-center rounded-lg ${props.comparing ? "bg-ink text-surface" : "text-ink-2"}`}
+            >
+              <Icon name="compare" />
+            </button>
+            <button
+              type="button"
               onClick={props.onSources}
               aria-label="Sources"
               className="grid h-11 w-11 place-items-center rounded-lg text-ink-2"
@@ -154,6 +166,15 @@ export function TopBar(props: Props) {
       <div className="flex-1" />
       <Search units={props.units} onPick={props.onPick} />
       {viewToggle}
+      <button
+        type="button"
+        onClick={props.onCompare}
+        aria-pressed={props.comparing}
+        className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm ${props.comparing ? "bg-ink text-surface" : "text-ink-2 hover:bg-sunken"}`}
+      >
+        <Icon name="compare" size={18} />
+        Compare
+      </button>
       <button
         type="button"
         onClick={props.onSources}

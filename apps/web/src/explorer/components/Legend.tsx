@@ -16,6 +16,8 @@ interface Props {
   offRound: string | null;
   /** The year shown is between censuses: its values are interpolated. */
   between?: boolean;
+  /** Comparing two censuses (F-03): as a change map, or side by side. */
+  compare?: { mode: "change" | "swipe"; from: number } | null;
   growth: GrowthMeasure | null;
   onGrowth: (m: GrowthMeasure) => void;
   onInfo: () => void;
@@ -160,7 +162,12 @@ export function noFigureLabel(facts: PaintFacts): string {
 export function Legend(props: Props) {
   const { varId, round, facts, compact } = props;
   const [open, setOpen] = useState(false);
-  const title = `${VAR_TITLE[varId]}, ${round}`;
+  const cmp = props.compare;
+  const title = !cmp
+    ? `${VAR_TITLE[varId]}, ${round}`
+    : cmp.mode === "change"
+      ? `${VAR_TITLE[varId]}, ${cmp.from}–${round}`
+      : `${VAR_TITLE[varId]}, ${cmp.from} (left) and ${round} (right)`;
   const isSymbols = !scales[varId];
   const full = !compact || open;
   const keys = (
@@ -218,7 +225,11 @@ export function Legend(props: Props) {
     <>
       {props.offRound && <p className="mt-2 text-xs text-ink-2">{props.offRound}</p>}
       <p className="mt-2.5 border-t border-line pt-2 text-xs text-ink-3">
-        {legendClassLine(round, props.between)}
+        {!cmp
+          ? legendClassLine(round, props.between)
+          : cmp.mode === "change"
+            ? `Worked out by pop-map from the ${cmp.from} and ${round} census figures on 2011 districts`
+            : `Left: ${legendClassLine(cmp.from)}. Right: ${legendClassLine(round)}`}
         <br />
         2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
       </p>

@@ -38,6 +38,8 @@ export const VAR_TITLE: Record<string, string> = {
   "growth.pct": "Population growth",
   "growth.annual_pct": "Population growth",
   "sex_ratio.females_per_1000_males": "Sex ratio",
+  "change.persons_annual_pct": "Population change",
+  "change.sex_ratio_per_decade": "Change in sex ratio",
 };
 
 /** The unit line under the legend title. */
@@ -47,6 +49,8 @@ export const VAR_LEGEND_UNIT: Record<string, string> = {
   "growth.pct": "Change since the previous census (%)",
   "growth.annual_pct": "Average change per year (%)",
   "sex_ratio.females_per_1000_males": "Females per 1,000 males",
+  "change.persons_annual_pct": "Average change per year between the two censuses (%)",
+  "change.sex_ratio_per_decade": "Change in females per 1,000 males, per ten years",
 };
 
 /** Short unit shown after a value. */
@@ -58,6 +62,8 @@ export const VAR_UNIT: Record<string, string> = {
   "growth.pct": "",
   "growth.annual_pct": "a year",
   "sex_ratio.females_per_1000_males": "females per 1,000 males",
+  "change.persons_annual_pct": "a year",
+  "change.sex_ratio_per_decade": "per 10 years",
 };
 
 const CLASS_LABEL: Record<string, string> = {
@@ -109,6 +115,10 @@ export const METHOD_TEXT: Record<string, string> = {
     "The census's own comparable growth figure, because the area covered changed.",
   "growth.annual.comparable.v1":
     "Average yearly change worked out from the census's comparable growth figure.",
+  "change.persons.v1":
+    "Average change per year (compound) between the two censuses, worked out by pop-map from the census counts.",
+  "change.sex_ratio.v1":
+    "The difference between the two censuses' sex ratios, per ten years, worked out by pop-map.",
   "interpolation.geometric.v1":
     "Interpolated by pop-map: a constant rate of growth between the two censuses. Not a census figure.",
   "interpolation.density.v1":

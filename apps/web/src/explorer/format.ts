@@ -50,7 +50,12 @@ export function formatSignedPercent(value: number, decimals = 1, loc?: string): 
 export function formatVar(varId: string, value: number, loc?: string): string {
   if (varId === "density.persons_per_km2") return formatDensity(value, loc);
   if (varId === "growth.pct") return formatSignedPercent(value, 1, loc);
-  if (varId === "growth.annual_pct") return formatSignedPercent(value, 2, loc);
+  if (varId === "growth.annual_pct" || varId === "change.persons_annual_pct") {
+    return formatSignedPercent(value, 2, loc);
+  }
+  if (varId === "change.sex_ratio_per_decade") {
+    return `${value > 0 ? "+" : ""}${formatNumber(Number(value.toFixed(1)), 1, loc)}`;
+  }
   return formatNumber(value, 0, loc);
 }
 

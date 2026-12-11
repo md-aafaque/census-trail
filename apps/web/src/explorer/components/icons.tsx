@@ -35,6 +35,7 @@ const PATHS = {
     </>
   ),
   close: <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />,
+  compare: <path d="M10 3v14M4 5.5h4v9H4zM12 5.5h4v9h-4" />,
   pin: <path d="M7.5 3.5h5l-.8 5 2.8 2.5h-9l2.8-2.5zM10 11v5.5" />,
   play: <path d="M7 4.8 15.2 10 7 15.2z" fill="currentColor" />,
   pause: <path d="M7 5v10M13 5v10" strokeWidth="2.25" />,
