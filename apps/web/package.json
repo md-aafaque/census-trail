@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "data:sync": "node scripts/sync-data.mjs",
-    "measure": "node scripts/measure-load.mjs"
+    "measure": "node scripts/measure-load.mjs",
+    "a11y": "node scripts/a11y.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
+    "axe-core": "^4.14.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "puppeteer-core": "^26.1.0",

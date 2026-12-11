@@ -122,3 +122,9 @@ body {
     bottom: auto;
   }
 }
+
+/* MapLibre's attribution toggle shows no focus of its own. */
+.maplibregl-map .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

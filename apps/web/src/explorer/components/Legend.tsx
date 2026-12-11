@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { circleRadiusPx, scales } from "@/design/scales";
 import type { Theme } from "@/design/palette";
-import { legendClassLine, VAR_LEGEND_UNIT, VAR_TITLE, type GrowthMeasure } from "../copy";
+import {
+  BORDER_LINE,
+  legendClassLine,
+  VAR_LEGEND_UNIT,
+  VAR_TITLE,
+  type GrowthMeasure,
+} from "../copy";
 import { formatNumber } from "../format";
 import type { PaintFacts } from "../paint";
 import { Icon } from "./icons";
@@ -232,6 +238,8 @@ export function Legend(props: Props) {
             : `Left: ${legendClassLine(cmp.from)}. Right: ${legendClassLine(round)}`}
         <br />
         2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
+        <br />
+        {BORDER_LINE}
       </p>
     </>
   );

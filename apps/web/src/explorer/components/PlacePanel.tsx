@@ -265,37 +265,40 @@ export function PlacePanel(props: Props) {
             const label =
               row.key === "growth" && o?.baseYear ? `Change since ${o.baseYear}` : row.label;
             return (
-              <div key={row.key} className="border-b border-line py-1.5">
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <dt className="text-ink-2">{label}</dt>
-                  <dd className="flex items-center gap-1.5 font-medium">
-                    {o?.value != null ? formatVar(row.varId, o.value) : d ? "No figure" : "…"}
-                    {row.varId.startsWith("sex_ratio") && o?.value != null && (
-                      <span className="font-normal text-ink-3">per 1,000 males</span>
-                    )}
-                    {o?.value != null && (
-                      <button
-                        type="button"
-                        onClick={() => toggle(row.key)}
-                        aria-expanded={open === row.key}
-                        aria-label={`Where the ${row.label.toLowerCase()} figure comes from`}
-                        className={`grid h-7 w-7 place-items-center rounded-md ${open === row.key ? "bg-ink text-surface" : "text-ink-3 hover:bg-sunken"}`}
-                      >
-                        <Icon name="info" size={16} />
-                      </button>
-                    )}
-                  </dd>
-                </div>
+              <div
+                key={row.key}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-3 border-b border-line py-1.5 text-sm"
+              >
+                <dt className="text-ink-2">{label}</dt>
+                <dd className="flex items-center gap-1.5 font-medium">
+                  {o?.value != null ? formatVar(row.varId, o.value) : d ? "No figure" : "…"}
+                  {row.varId.startsWith("sex_ratio") && o?.value != null && (
+                    <span className="font-normal text-ink-3">per 1,000 males</span>
+                  )}
+                  {o?.value != null && (
+                    <button
+                      type="button"
+                      onClick={() => toggle(row.key)}
+                      aria-expanded={open === row.key}
+                      aria-label={`Where the ${row.label.toLowerCase()} figure comes from`}
+                      className={`grid h-7 w-7 place-items-center rounded-md ${open === row.key ? "bg-ink text-surface" : "text-ink-3 hover:bg-sunken"}`}
+                    >
+                      <Icon name="info" size={16} />
+                    </button>
+                  )}
+                </dd>
                 {open === row.key &&
                   (() => {
                     const model = provenance(bundle, row.varId, unitIndex, round);
                     return (
                       model && (
-                        <Provenance
-                          model={model}
-                          unit={VAR_UNIT[row.varId]}
-                          onClose={() => setOpen(null)}
-                        />
+                        <dd className="col-span-2">
+                          <Provenance
+                            model={model}
+                            unit={VAR_UNIT[row.varId]}
+                            onClose={() => setOpen(null)}
+                          />
+                        </dd>
                       )
                     );
                   })()}

@@ -127,6 +127,27 @@ export const METHOD_TEXT: Record<string, string> = {
     "Interpolated females per 1,000 interpolated males. Not a census figure.",
 };
 
+/**
+ * The areas India claims that the census did not count (F-06, modern mode), by claim ID. Each
+ * statement rests on the boundary data: the area's overlap with Alhasan's Pakistan
+ * administrative layer and Natural Earth's Shaksgam Valley ("Admin. by China; Ceded to China by
+ * Pakistan; Claimed by India"), and LSIB's disputed-area polygons.
+ */
+export const CLAIM_TEXT: Record<string, { title: string; text: string }> = {
+  "datameet.data-not-available": {
+    title: "Claimed by India, not counted by the census",
+    text: "Most of this area is administered by Pakistan (Azad Kashmir and Gilgit-Baltistan). It also takes in the Shaksgam Valley, administered by China and claimed by India, and part of the Siachen–Saltoro area.",
+  },
+  "lsib.aksai-chin-in-leh": {
+    title: "Aksai Chin: claimed by India, not counted by the census",
+    text: "A disputed area in the US State Department's boundary data (LSIB). The census counted the rest of Leh district only.",
+  },
+};
+
+/** How borders are drawn (ADR-0004), for the legend. */
+export const BORDER_LINE =
+  "Borders: today's, as India officially shows them. Hatched: areas India claims that the census did not count.";
+
 /** The same reasons, short enough for a table cell. */
 export const NO_FIGURE_SHORT: Record<string, string> = {
   "not-available": "No census figure",

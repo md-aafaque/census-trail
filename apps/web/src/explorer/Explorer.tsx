@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Point } from "geojson";
 import type { Topology } from "topojson-specification";
 import { circleRadiusPx } from "@/design/scales";
-import { layerVar, NO_FIGURE_TEXT, VAR_UNIT, VAR_TITLE, kindOfFigure } from "./copy";
+import { CLAIM_TEXT, layerVar, NO_FIGURE_TEXT, VAR_UNIT, VAR_TITLE, kindOfFigure } from "./copy";
 import {
   DETAIL_FILE,
   fetchJson,
@@ -349,12 +349,13 @@ export default function Explorer() {
   let tooltip: TooltipContent | null = null;
   if (hover && hover.id !== null && !mobile && meta && index && doc) {
     if (hover.id >= CLAIM_BASE) {
+      const claim = CLAIM_TEXT[meta.manifest.geometry.claims[hover.id - CLAIM_BASE]];
       tooltip = {
-        title: "Territory claimed by India",
+        title: claim?.title ?? "Claimed by India, not counted by the census",
         value: null,
         unit: "",
-        meta: "Not enumerated by the census",
-        extra: "The census could not count this territory, so the map shows no figure here.",
+        meta: "No figure: the census did not count this area",
+        extra: claim?.text ?? null,
       };
     } else {
       const unit = meta.units[hover.id];
