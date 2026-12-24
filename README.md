@@ -1,4 +1,4 @@
-# pop-map
+# Census Trail
 
 An interactive atlas of India's population at every census from 1901 to 2011. It covers 640
 districts, 35 states and union territories, and the whole country, and every figure can be traced
@@ -39,11 +39,12 @@ path.
 
 ```sh
 pnpm install
-mkdir /full/path/to/pop-map-data
-export POP_MAP_DATA="/full/path/to/pop-map-data"
+mkdir /full/path/to/census-trail-data
+export POP_MAP_DATA="/full/path/to/census-trail-data"
 ```
 
-In PowerShell, the last line is `$env:POP_MAP_DATA = "C:\full\path\to\pop-map-data"`.
+In PowerShell, the last line is `$env:POP_MAP_DATA = "C:\full\path\to\census-trail-data"`.
+`POP_MAP_DATA` and the Python package `popmap` keep the project's earlier name, pop-map.
 
 **2. Download the sources and build the data.** Each command checks its work and stops if something
 is wrong.
@@ -141,12 +142,14 @@ pnpm --filter web measure http://localhost:3418    # first load on simulated 4G
   figure uses the area of a drawn shape.
 - **Every year is shown on the districts of 2011**, as the census office recalculated them. States
   and districts created since then, such as Telangana, are not shown.
-- **The latest census is 2011.** Values between censuses are pop-map's own estimates.
+- **The latest census is 2011.** Values between censuses are this project's own estimates.
 - **Four measures only:** population, density, growth and sex ratio.
 - **Not yet tried on a real phone.** It has been tested in Chrome at phone, tablet and desktop sizes.
 - **English only.**
 
 ## Data and credits
+
+Census Trail is an independent project. It is not connected with the census office.
 
 | Source                                                                                                                               | Used for                                                        | Terms                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |

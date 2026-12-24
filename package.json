@@ -1,5 +1,5 @@
 {
-  "name": "pop-map",
+  "name": "census-trail",
   "private": true,
   "description": "Accuracy-first atlas of population through time.",
   "packageManager": "pnpm@10.34.9",

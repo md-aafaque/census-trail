@@ -107,7 +107,7 @@ describe("docsAtYear", () => {
     );
   });
 
-  it("interpolates counts, labelled as pop-map's, with the censuses they come from", () => {
+  it("interpolates counts, labelled as this site's, with the censuses they come from", () => {
     const o = observation(at["pop.persons"], 1986, 0);
     expect(o.value).toBeCloseTo(141.421356, 5);
     expect(o).toMatchObject({ valueClass: "interpolated", year: 1986, status: "value" });

@@ -1,6 +1,6 @@
 # web
 
-The pop-map web app: Next.js (App Router) with TypeScript and Tailwind CSS.
+The Census Trail site: Next.js (App Router) with TypeScript and Tailwind CSS.
 
 Run these from the repository root with `pnpm --filter web <script>`. The root also has shortcuts
 for `dev`, `build`, `lint`, `typecheck` and `test`.
@@ -11,7 +11,7 @@ for `dev`, `build`, `lint`, `typecheck` and `test`.
 | `dev`                       | Starts the app on http://localhost:3000                                                            |
 | `build`, `start`            | Makes a production build, and serves it                                                            |
 | `lint`, `typecheck`, `test` | ESLint; route types and `tsc`; Vitest                                                              |
-| `a11y <url>`                | Checks accessibility rules and the map's credit in Chrome, against a production build              |
+| `a11y <url>`                | Checks accessibility, the map's credit and the top bar in Chrome, against a production build       |
 | `measure <url>`             | Times first visits on simulated 4G in Chrome, against a production build                           |
 | `screenshots <url>`         | Retakes the main README's screenshots                                                              |
 

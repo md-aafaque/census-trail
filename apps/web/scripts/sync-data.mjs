@@ -1,7 +1,7 @@
 // Copy what the site loads from $POP_MAP_DATA into public/data/ (never committed), checking every
 // file against its recorded SHA-256 first: the india-web bundle and the background map.
 //
-//   POP_MAP_DATA=/path/to/pop-map-data pnpm --filter web data:sync
+//   POP_MAP_DATA=/path/to/census-trail-data pnpm --filter web data:sync
 //
 // --without-basemap leaves the background map out. The districts then sit on a plain background:
 // enough to try the site locally, but never deploy it that way.

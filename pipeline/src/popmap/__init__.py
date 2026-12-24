@@ -1,4 +1,4 @@
-"""pop-map data pipeline: fetch, extract, validate and publish population data."""
+"""Census Trail data pipeline: fetch, extract, validate and publish population data."""
 
 from importlib.metadata import version
 

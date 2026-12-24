@@ -11,7 +11,7 @@ export function ContentPage({ children }: { children: ReactNode }) {
           className="mx-auto flex h-14 max-w-3xl items-center gap-5 px-5 text-sm"
         >
           <Link href="/" className="font-serif text-[21px] font-semibold tracking-tight">
-            pop-map
+            Census Trail
           </Link>
           <Link href="/" className="text-ink-2 hover:text-ink">
             Explorer

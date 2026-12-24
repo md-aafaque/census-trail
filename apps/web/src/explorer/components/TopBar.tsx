@@ -118,7 +118,7 @@ export function TopBar(props: Props) {
     return (
       <header className="z-30 shrink-0 border-b border-line bg-surface">
         <div className="flex h-12 items-center justify-between gap-2 pl-4 pr-1">
-          <span className="font-serif text-[19px] font-semibold tracking-tight">pop-map</span>
+          <span className="font-serif text-[19px] font-semibold tracking-tight">Census Trail</span>
           <div className="flex items-center">
             <button
               type="button"
@@ -160,10 +160,8 @@ export function TopBar(props: Props) {
   return (
     <header className="z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface pl-5 pr-3 min-[1360px]:gap-4">
       <div className="flex items-baseline gap-2.5 whitespace-nowrap">
-        <span className="font-serif text-[21px] font-semibold tracking-tight">pop-map</span>
-        <span className="hidden text-xs text-ink-3 min-[1360px]:inline">
-          India · censuses 1901–2011
-        </span>
+        <span className="font-serif text-[21px] font-semibold tracking-tight">Census Trail</span>
+        <span className="hidden text-xs text-ink-3 min-[1360px]:inline">India · 1901–2011</span>
       </div>
       <LayerChoice layer={props.layer} onLayer={props.onLayer} full={false} />
       <div className="flex-1" />

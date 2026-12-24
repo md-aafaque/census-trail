@@ -379,7 +379,7 @@ export default function Explorer() {
           o.status !== "value"
             ? `${state.round} · ${NO_FIGURE_TEXT[o.status]}`
             : span
-              ? `${state.round} · Interpolated by pop-map between the ${span.y0} and ${span.y1} censuses`
+              ? `${state.round} · Interpolated by this site between the ${span.y0} and ${span.y1} censuses`
               : cmpVar
                 ? `${state.from}–${state.round} · ${kindOfFigure(o.valueClass, doc.derived)}`
                 : o.flags.includes("step")

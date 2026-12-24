@@ -237,7 +237,7 @@ export function Legend(props: Props) {
         {!cmp
           ? legendClassLine(round, props.between)
           : cmp.mode === "change"
-            ? `Worked out by pop-map from the ${cmp.from} and ${round} census figures on 2011 districts`
+            ? `Worked out by this site from the ${cmp.from} and ${round} census figures on 2011 districts`
             : `Left: ${legendClassLine(cmp.from)}. Right: ${legendClassLine(round)}`}
         <br />
         2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN

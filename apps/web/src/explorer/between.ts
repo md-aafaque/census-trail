@@ -33,14 +33,14 @@ export const BETWEEN_NOTES: Record<string, Note> = {
     marker: null,
     summary:
       "Not interpolated: the 1918 influenza pandemic falls between the 1911 and 1921 censuses.",
-    text: "Values between censuses are interpolated on a smooth curve. Between 1911 and 1921 that curve would hide the 1918 influenza pandemic, and India's population fell over these years, the only time it did between 1901 and 2011. So pop-map shows no values between these two censuses.",
+    text: "Values between censuses are interpolated on a smooth curve. Between 1911 and 1921 that curve would hide the 1918 influenza pandemic, and India's population fell over these years, the only time it did between 1901 and 2011. So this site shows no values between these two censuses.",
   },
   "pop-map.between.1947": {
     source: "pop-map",
     file: "",
     marker: null,
     summary: "Not interpolated: Partition (1947) falls between the 1941 and 1951 censuses.",
-    text: "Values between censuses are interpolated on a smooth curve. Partition in 1947 moved millions of people within these years, so a smooth curve would be wrong. pop-map shows no values between these two censuses.",
+    text: "Values between censuses are interpolated on a smooth curve. Partition in 1947 moved millions of people within these years, so a smooth curve would be wrong. This site shows no values between these two censuses.",
   },
   "pop-map.between.coverage": {
     source: "pop-map",

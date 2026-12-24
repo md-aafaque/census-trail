@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { ContentPage } from "../ContentPage";
 
 export const metadata: Metadata = {
-  title: "Methodology · pop-map",
+  title: "Methodology · Census Trail",
   description:
-    "How pop-map turns the census tables into the figures on the map: kinds of figure, formulas, growth across gaps, density on the area counted, years between censuses, comparisons and checks.",
+    "How Census Trail turns the census tables into the figures on the map: kinds of figure, formulas, growth across gaps, density on the area counted, years between censuses, comparisons and checks.",
 };
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -28,8 +28,8 @@ export default function MethodologyPage() {
     <ContentPage>
       <h1 className="font-serif text-3xl font-semibold tracking-tight">Methodology</h1>
       <p className="mt-3 text-ink-2">
-        How pop-map turns the census tables into the figures on the map. Every figure can be traced
-        to its table, row and column: open a place, then select ⓘ beside any number.
+        How Census Trail turns the census tables into the figures on the map. Every figure can be
+        traced to its table, row and column: open a place, then select ⓘ beside any number.
       </p>
 
       <Section id="sources" title="Where the figures come from">
@@ -37,7 +37,7 @@ export default function MethodologyPage() {
           Population, males and females for every district from 1901 to 2011 come from Census of
           India 2011 Table A-2, &ldquo;Decadal variation in population since 1901&rdquo;, in which
           the census office re-expressed the earlier censuses on the districts of 2011. Areas come
-          from Census of India 2011 Table A-1. pop-map copies these figures exactly; it never
+          from Census of India 2011 Table A-1. Census Trail copies these figures exactly; it never
           corrects them silently. The <a href="/sources">sources page</a> lists every file.
         </p>
       </Section>
@@ -57,8 +57,8 @@ export default function MethodologyPage() {
             than counted (for example where no census was held). Drawn with dots on the map.
           </li>
           <li>
-            <strong>Interpolated by pop-map</strong>: a value between two censuses, worked out by
-            pop-map (see below). Never a census figure.
+            <strong>Interpolated by this site</strong>: a value between two censuses, worked out by
+            this site (see below). Never a census figure.
           </li>
         </ul>
         <p>
@@ -73,7 +73,7 @@ export default function MethodologyPage() {
         <p>
           The area is the census&rsquo;s own, not the area of the shape drawn. Where the census
           counted only part of an area in a given year, density uses only the part counted, and the
-          figure says so. For 2011, pop-map&rsquo;s densities equal the ones the census prints, to
+          figure says so. For 2011, this site&rsquo;s densities equal the ones the census prints, to
           the census&rsquo;s rounding; the place panel shows both.
         </p>
       </Section>
@@ -95,7 +95,7 @@ export default function MethodologyPage() {
         </Formula>
         <p>
           Where the area the census covered changed between two censuses, the counts are not
-          comparable, and pop-map shows the census office&rsquo;s own comparable growth figure
+          comparable, and this site shows the census office&rsquo;s own comparable growth figure
           instead.
         </p>
       </Section>
@@ -103,7 +103,7 @@ export default function MethodologyPage() {
       <Section id="between" title="Years between censuses">
         <p>
           The timeline snaps to the census years. With &ldquo;Years between censuses&rdquo; on, it
-          moves year by year, and values between two censuses are interpolated by pop-map at a
+          moves year by year, and values between two censuses are interpolated by this site at a
           constant rate of growth:
         </p>
         <Formula>P(t) = P₀ × (P₁ ÷ P₀) ^ ((t − t₀) ÷ (t₁ − t₀))</Formula>

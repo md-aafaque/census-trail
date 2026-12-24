@@ -49,7 +49,7 @@ export function SourcesPanel({
         </a>
         {" · "}
         <a href="/methodology" className="underline underline-offset-2">
-          How pop-map works out its figures
+          How this site works out its figures
         </a>
       </p>
       <SourceList sources={sources} manifest={manifest} />

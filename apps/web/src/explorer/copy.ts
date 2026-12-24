@@ -70,14 +70,14 @@ const CLASS_LABEL: Record<string, string> = {
   observed: "Census count",
   adjusted: "Census figure on 2011 boundaries",
   "source-estimated": "Census office estimate",
-  interpolated: "Interpolated by pop-map",
+  interpolated: "Interpolated by this site",
 };
 
 const DERIVED_LABEL: Record<string, string> = {
   observed: "From census counts",
   adjusted: "From census figures on 2011 boundaries",
   "source-estimated": "From census office estimates",
-  interpolated: "Interpolated by pop-map",
+  interpolated: "Interpolated by this site",
 };
 
 export function kindOfFigure(valueClass: string | null, derived: boolean): string {
@@ -88,7 +88,7 @@ export function kindOfFigure(valueClass: string | null, derived: boolean): strin
 /** The legend footer: which kind of figure the whole map shows. */
 export function legendClassLine(round: number, between = false): string {
   if (between)
-    return `Values for ${round} interpolated by pop-map between each district's censuses`;
+    return `Values for ${round} interpolated by this site between each district's censuses`;
   return round === 2011
     ? "Census 2011 counts"
     : `Census ${round} figures, re-expressed on 2011 districts by the census office`;
@@ -116,11 +116,11 @@ export const METHOD_TEXT: Record<string, string> = {
   "growth.annual.comparable.v1":
     "Average yearly change worked out from the census's comparable growth figure.",
   "change.persons.v1":
-    "Average change per year (compound) between the two censuses, worked out by pop-map from the census counts.",
+    "Average change per year (compound) between the two censuses, worked out by this site from the census counts.",
   "change.sex_ratio.v1":
-    "The difference between the two censuses' sex ratios, per ten years, worked out by pop-map.",
+    "The difference between the two censuses' sex ratios, per ten years, worked out by this site.",
   "interpolation.geometric.v1":
-    "Interpolated by pop-map: a constant rate of growth between the two censuses. Not a census figure.",
+    "Interpolated by this site: a constant rate of growth between the two censuses. Not a census figure.",
   "interpolation.density.v1":
     "Interpolated persons divided by the census area. Not a census figure.",
   "interpolation.sex_ratio.v1":

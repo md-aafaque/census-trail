@@ -5,7 +5,7 @@ import { InlineScript } from "./InlineScript";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "pop-map: India's population by district, 1901–2011",
+  title: "Census Trail: India's population by district, 1901–2011",
   description:
     "An accuracy-first atlas of population through time. Census figures for every district of India from 1901 to 2011, each traceable to its source table.",
 };

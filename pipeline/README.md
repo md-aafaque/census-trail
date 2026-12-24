@@ -1,7 +1,7 @@
-# popmap pipeline
+# Data pipeline
 
-Turns census tables and boundary files into the data the pop-map site loads, with a recorded source
-for every value. The [main README](../README.md#run-it-locally) lists the commands that build
+Turns census tables and boundary files into the data the Census Trail site loads, with a recorded
+source for every value. The [main README](../README.md#run-it-locally) lists the commands that build
 everything, in order:
 
 **fetch → extract → validate → derive → bundle**

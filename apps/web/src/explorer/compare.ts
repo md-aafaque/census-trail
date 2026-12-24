@@ -41,7 +41,7 @@ export const COMPARE_NOTES: Record<string, Note> = {
     file: "",
     marker: null,
     summary: "No change figure: the area the census covered changed between these two censuses.",
-    text: "Between the two censuses compared, the area the census covered here changed, so the two counts are not comparable and pop-map works out no change between them.",
+    text: "Between the two censuses compared, the area the census covered here changed, so the two counts are not comparable and this site works out no change between them.",
   },
 };
 

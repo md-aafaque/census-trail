@@ -6,9 +6,7 @@ export default function Home() {
   return (
     <>
       <InlineScript html={EARLY_DATA_SCRIPT} />
-      <h1 className="sr-only">
-        pop-map: India&apos;s population by district, censuses 1901 to 2011
-      </h1>
+      <h1 className="sr-only">Census Trail: India&apos;s population by district, 1901 to 2011</h1>
       <ExplorerLoader />
     </>
   );

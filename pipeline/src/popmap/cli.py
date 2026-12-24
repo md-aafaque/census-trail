@@ -34,7 +34,7 @@ from popmap.sources.census_in_a02.stage import stage as stage_a02
 from popmap.sources.census_in_a02.validate import validate as validate_a02
 from popmap.staging import StageError
 
-app = typer.Typer(no_args_is_help=True, add_completion=False, help="pop-map data pipeline.")
+app = typer.Typer(no_args_is_help=True, add_completion=False, help="Census Trail data pipeline.")
 
 A02, A01, MAPS = census_in_a02.SOURCE_ID, census_in_a01.SOURCE_ID, datameet_in_maps.SOURCE_ID
 NE = natural_earth.SOURCE_ID
@@ -68,7 +68,7 @@ def _data_root(data_dir: Path | None) -> Path:
 
 @app.callback()
 def main() -> None:
-    """pop-map data pipeline: fetch, extract, validate and publish."""
+    """Census Trail data pipeline: fetch, extract, validate and publish."""
 
 
 @app.command()

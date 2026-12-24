@@ -1,7 +1,7 @@
 [project]
 name = "popmap"
 version = "0.1.0"
-description = "pop-map data pipeline: fetch, extract, validate and publish population data with full provenance."
+description = "Census Trail data pipeline: fetch, extract, validate and publish population data with full provenance."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
