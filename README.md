@@ -75,7 +75,8 @@ town names around the districts, because it is a separate 179 MB download. The b
 reports two missing files, which is expected.
 [Adding the background map](pipeline/README.md#background-map) takes a few more commands.
 
-For a production build, run `pnpm build` and then `pnpm --filter web start`.
+`pnpm build` makes the finished site in `apps/web/out`: plain files that any static host can serve.
+`pnpm --filter web start` serves them on this computer.
 
 ## How it works
 

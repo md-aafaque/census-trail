@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/copy-worker.mjs && next dev",
-    "build": "node scripts/copy-worker.mjs && next build",
-    "start": "next start",
+    "build": "node scripts/copy-worker.mjs && next build && node scripts/fix-export-names.mjs",
+    "start": "node scripts/serve.mjs",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
