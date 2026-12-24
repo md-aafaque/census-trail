@@ -108,7 +108,14 @@ body {
   outline-offset: -2px;
 }
 
-/* With the place panel open on wide screens, keep the map's attribution clear of it. */
+/* With the place panel open beside the map, keep the map's attribution clear of it: the panel is
+   360px wide on tablets and 400px on wider screens (PlacePanel.tsx). */
+@media (min-width: 768px) {
+  main.panel-open .maplibregl-map .maplibregl-ctrl-bottom-right {
+    right: 360px;
+  }
+}
+
 @media (min-width: 1024px) {
   main.panel-open .maplibregl-map .maplibregl-ctrl-bottom-right {
     right: 400px;
