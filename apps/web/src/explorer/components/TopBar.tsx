@@ -51,7 +51,7 @@ function LayerChoice({
     <div
       role="radiogroup"
       aria-label="Layer"
-      className={full ? "grid grid-cols-4 px-2" : "ml-3 flex h-14"}
+      className={full ? "grid grid-cols-4 px-2" : "ml-3 flex h-14 shrink-0 whitespace-nowrap"}
     >
       {LAYERS.map((l, i) => {
         const on = l === layer;
@@ -156,11 +156,14 @@ export function TopBar(props: Props) {
     );
   }
 
+  // One row from 1024 px. Below 1360 px some words give way, so that the search box keeps its room.
   return (
-    <header className="z-30 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface pl-5 pr-3">
+    <header className="z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface pl-5 pr-3 min-[1360px]:gap-4">
       <div className="flex items-baseline gap-2.5 whitespace-nowrap">
         <span className="font-serif text-[21px] font-semibold tracking-tight">pop-map</span>
-        <span className="text-xs text-ink-3">India · censuses 1901–2011</span>
+        <span className="hidden text-xs text-ink-3 min-[1360px]:inline">
+          India · censuses 1901–2011
+        </span>
       </div>
       <LayerChoice layer={props.layer} onLayer={props.onLayer} full={false} />
       <div className="flex-1" />
@@ -170,18 +173,22 @@ export function TopBar(props: Props) {
         type="button"
         onClick={props.onCompare}
         aria-pressed={props.comparing}
+        aria-label="Compare two censuses"
+        title="Compare two censuses"
         className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm ${props.comparing ? "bg-ink text-surface" : "text-ink-2 hover:bg-sunken"}`}
       >
         <Icon name="compare" size={18} />
-        Compare
+        <span className="hidden min-[1360px]:inline">Compare</span>
       </button>
       <button
         type="button"
         onClick={props.onSources}
+        aria-label="Sources"
+        title="Sources"
         className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken"
       >
         <Icon name="book" size={18} />
-        Sources
+        <span className="hidden min-[1360px]:inline">Sources</span>
       </button>
       {themeButton}
     </header>

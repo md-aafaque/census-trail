@@ -130,7 +130,7 @@ Two more run in the installed Chrome against a production build, started with
 `pnpm --filter web start -p 3418`. Outside Windows, set `CHROME_PATH` and `GPU_ANGLE`.
 
 ```sh
-pnpm --filter web a11y http://localhost:3418       # accessibility rules, and the map's credit
+pnpm --filter web a11y http://localhost:3418       # accessibility, the map's credit, the top bar
 pnpm --filter web measure http://localhost:3418    # first load on simulated 4G
 ```
 
@@ -144,8 +144,6 @@ pnpm --filter web measure http://localhost:3418    # first load on simulated 4G
 - **The latest census is 2011.** Values between censuses are pop-map's own estimates.
 - **Four measures only:** population, density, growth and sex ratio.
 - **Not yet tried on a real phone.** It has been tested in Chrome at phone, tablet and desktop sizes.
-- **Cramped top bar in mid-sized windows.** Between 1,024 and about 1,140 pixels wide, the search box
-  shrinks to almost nothing and the theme button runs off the edge.
 - **English only.**
 
 ## Data and credits
