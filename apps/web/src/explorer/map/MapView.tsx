@@ -82,8 +82,6 @@ interface Props {
   camera?: Camera | null;
   /** A following map takes no input of its own. */
   interactive?: boolean;
-  /** F-06 worldview: which border the claimed areas' edge and the lines of control draw as. */
-  worldview?: "official" | "control";
 }
 
 export interface Camera {
@@ -186,14 +184,6 @@ function pickGeometry(
   if (zoom >= DETAIL_ZOOM) return p.detail;
   if (zoom < OVERVIEW_ZOOM) return p.geometry;
   return shownNow ?? p.geometry;
-}
-
-function applyWorldview(map: MapLibreMap, worldview: "official" | "control") {
-  const show = (layer: string, on: boolean) =>
-    map.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
-  show("claimed-border-official", worldview === "official");
-  show("claimed-border-control", worldview === "control");
-  show("control-lines", worldview === "control");
 }
 
 function applyGeometry(map: MapLibreMap, geometry: MapGeometry) {
@@ -332,7 +322,6 @@ export default function MapView(props: Props) {
       const first = pickGeometry(map, current, null);
       if (first) takeGeometry(map, first);
       applySymbols(map, current.symbols);
-      applyWorldview(map, current.worldview ?? "official");
       if (current.selected !== null) {
         map.setFeatureState({ source: "units", id: current.selected }, { selected: true });
         selectedRef.current = current.selected;
@@ -457,11 +446,6 @@ export default function MapView(props: Props) {
       duration: latest.current.reducedMotion || !armed.current ? 0 : 800,
     });
   }, [props.focus]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map && ready.current) applyWorldview(map, props.worldview ?? "official");
-  }, [props.worldview]);
 
   // A following map (swipe) copies the leading map's camera.
   useEffect(() => {

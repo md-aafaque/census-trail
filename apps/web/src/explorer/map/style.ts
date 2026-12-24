@@ -47,9 +47,7 @@ export function themePaint(theme: Theme): Record<string, Record<string, unknown>
     "claim-limit": { "line-color": ui.ink2 },
     coast: { "line-color": ui.lineStrong },
     "land-border": { "line-color": ui.ink },
-    "claimed-border-official": { "line-color": ui.ink },
-    "claimed-border-control": { "line-color": ui.ink2 },
-    "control-lines": { "line-color": ui.ink },
+    "claimed-border": { "line-color": ui.ink },
     "control-labels": { "text-color": ui.ink2, "text-halo-color": ui.surface },
     symbols: { "circle-color": map.symbol, "circle-stroke-color": ui.surface },
     hover: { "line-color": ui.ink },
@@ -172,33 +170,14 @@ export function buildStyle(theme: Theme, geometry: MapGeometry | null): StyleSpe
       layout: { "line-join": "round" },
       paint: { ...p["land-border"], "line-width": 1.3 } as never,
     },
-    // F-06 worldviews (ADR-0004). India's official view: the claimed border is India's border,
-    // the lines of control are the dashed limit of enumeration. "Lines of control": the lines
-    // of control are drawn as the border in practice, the claimed border dashed.
+    // The outer edge of the areas India claims is India's border, as India officially shows it
+    // (ADR-0022). The lines of control are only the dashed limit of enumeration, "claim-limit".
     {
-      id: "claimed-border-official",
+      id: "claimed-border",
       type: "line",
       source: "claimed-border",
       layout: { "line-join": "round" },
-      paint: { ...p["claimed-border-official"], "line-width": 1.3 } as never,
-    },
-    {
-      id: "claimed-border-control",
-      type: "line",
-      source: "claimed-border",
-      layout: { "line-join": "round", visibility: "none" },
-      paint: {
-        ...p["claimed-border-control"],
-        "line-width": 1,
-        "line-dasharray": [2, 2],
-      } as never,
-    },
-    {
-      id: "control-lines",
-      type: "line",
-      source: "control",
-      layout: { "line-join": "round", visibility: "none" },
-      paint: { ...p["control-lines"], "line-width": 1.3 } as never,
+      paint: { ...p["claimed-border"], "line-width": 1.3 } as never,
     },
     {
       id: "symbols",

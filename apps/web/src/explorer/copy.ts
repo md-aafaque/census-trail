@@ -144,13 +144,9 @@ export const CLAIM_TEXT: Record<string, { title: string; text: string }> = {
   },
 };
 
-/** How borders are drawn (ADR-0004), for the legend, by worldview. */
-export const BORDER_LINE: Record<"official" | "control", string> = {
-  official:
-    "Borders: today's, as India officially shows them. Hatched: areas India claims that the census did not count; dashed: the limit of census enumeration, along the Line of Control and Line of Actual Control.",
-  control:
-    "Borders: the Line of Control and Line of Actual Control drawn as the border in practice; dashed: India's claimed border. Hatched areas were not counted by the census.",
-};
+/** How borders are drawn (ADR-0022), for the legend. */
+export const BORDER_LINE =
+  "Borders: today's, as India officially shows them. Hatched: areas India claims that the census did not count; dashed: the limit of census enumeration, along the Line of Control and Line of Actual Control.";
 
 export const BORDER_SOURCES =
   "Lines: DataMeet (CC BY 2.5 IN), LSIB (US State Department) and, along Sir Creek, the Survey of India; Line of Control identified with Natural Earth; approximate.";

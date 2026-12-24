@@ -461,7 +461,6 @@ export default function Explorer() {
               onSelect={() => {}}
               onReady={() => {}}
               cameraBus={cameraBus}
-              worldview={state.borders}
               follow
               interactive={false}
             />
@@ -502,7 +501,6 @@ export default function Explorer() {
         {meta && (
           <MapView
             cameraBus={cameraBus}
-            worldview={state.borders}
             geometry={overview}
             detail={shapes?.detail ? shapes.geometry : null}
             claims={meta.manifest.geometry.claims}
@@ -568,8 +566,6 @@ export default function Explorer() {
               round={state.round}
               between={betweenYear}
               compare={state.compare ? { mode: state.compare, from: state.from } : null}
-              borders={state.borders}
-              onBorders={(borders) => update({ borders })}
               theme={theme}
               facts={earlier ? factsOfBoth(earlier.facts, painted.facts) : painted.facts}
               offRound={offRound}

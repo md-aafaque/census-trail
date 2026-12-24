@@ -193,7 +193,7 @@ def _encode(
     outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
     land_border, coast = _split_outline(outline, land, border)
     control = _control_lines(ids, simplified, outline, ne_loc)
-    # The claimed border is drawn on its own (worldview setting), so the land border leaves it out.
+    # The claimed border is a layer of its own, so the land border leaves it out.
     land_border = _lines(land_border.difference(control["claimedBorder"].buffer(1.0)))
     units = gpd.GeoDataFrame(
         {"id": ids}, geometry=gpd.GeoSeries(simplified, crs=WEB).to_crs(LONLAT), crs=LONLAT

@@ -24,7 +24,7 @@ export interface MapGeometry {
   claimLimit: Feature<MultiLineString>;
   landBorder: Feature<Geometry>;
   coast: Feature<Geometry>;
-  /** F-06 (bundle 0.4.0): the claims' outer edge, and the lines of control (kind loc or lac). */
+  /** F-06: the claims' outer edge, and the lines of control (kind loc or lac), for their labels. */
   claimedBorder: Feature<Geometry>;
   control: FeatureCollection<Geometry, { kind: "loc" | "lac" }>;
   labels: FeatureCollection<Point, { name: string; level: string; area: number }>;

@@ -25,8 +25,6 @@ interface Props {
   between?: boolean;
   /** Comparing two censuses (F-03): as a change map, or side by side. */
   compare?: { mode: "change" | "swipe"; from: number } | null;
-  borders: "official" | "control";
-  onBorders: (borders: "official" | "control") => void;
   growth: GrowthMeasure | null;
   onGrowth: (m: GrowthMeasure) => void;
   onInfo: () => void;
@@ -242,26 +240,8 @@ export function Legend(props: Props) {
         <br />
         2011 district boundaries, approximate · DataMeet, CC BY 2.5 IN
       </p>
-      <div
-        role="radiogroup"
-        aria-label="How borders are drawn"
-        className="mt-2 inline-flex rounded-lg border border-line bg-sunken p-0.5"
-      >
-        {(["official", "control"] as const).map((b) => (
-          <button
-            key={b}
-            type="button"
-            role="radio"
-            aria-checked={props.borders === b}
-            onClick={() => props.onBorders(b)}
-            className={`rounded-md px-2 text-xs ${compact ? "h-9" : "h-7"} ${props.borders === b ? "bg-surface text-ink shadow-[0_0_0_1px_var(--line-strong)]" : "text-ink-2"}`}
-          >
-            {b === "official" ? "India's official view" : "Lines of control"}
-          </button>
-        ))}
-      </div>
       <p className="mt-1.5 text-xs text-ink-3">
-        {BORDER_LINE[props.borders]} {BORDER_SOURCES}
+        {BORDER_LINE} {BORDER_SOURCES}
       </p>
     </>
   );

@@ -14,7 +14,6 @@ describe("URL state (F-11)", () => {
       pins: [],
       compare: null,
       from: 1951,
-      borders: "official",
     });
   });
 
@@ -31,7 +30,6 @@ describe("URL state (F-11)", () => {
       pins: [],
       compare: null,
       from: 1951,
-      borders: "official",
     });
   });
 
@@ -49,6 +47,11 @@ describe("URL state (F-11)", () => {
       "?year=1987&between=1",
     );
     expect(parseState("?place=in.c2011.district.1400").place).toBeNull();
+  });
+
+  it("ignores the border setting that older links could carry", () => {
+    expect(parseState("?borders=control")).toEqual(DEFAULT_STATE);
+    expect(serializeState(parseState("?year=1941&borders=control"))).toBe("?year=1941");
   });
 
   it("leaves defaults out of links, so they stay short", () => {
@@ -82,7 +85,6 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1901,
-        borders: "official",
       },
       {
         layer: "growth",
@@ -94,7 +96,6 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1901,
-        borders: "official",
       },
       {
         layer: "sexratio",
@@ -106,7 +107,6 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1951,
-        borders: "official",
       },
     ];
     for (const s of states) expect(parseState(serializeState(s))).toEqual(s);
