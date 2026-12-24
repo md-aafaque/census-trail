@@ -141,8 +141,9 @@ export default function MethodologyPage() {
           Before anything is published, automated checks run on the census tables and on what the
           map loads: that males and females add up to persons, that districts add up to their state
           and states to India, that recalculated growth matches the census&rsquo;s own, that every
-          published figure decodes back exactly, and that every shape is valid and keeps its area.
-          Nothing is published unless every check passes or its finding is explained.
+          published figure decodes back exactly, that every shape is valid and keeps its area, and
+          that no part of the drawn border is more than 4 km from the Survey of India&rsquo;s
+          outline. Nothing is published unless every check passes or its finding is explained.
         </p>
       </Section>
 
@@ -152,6 +153,12 @@ export default function MethodologyPage() {
           India), not from the Survey of India, and some districts differ noticeably in shape and
           area from the census figures. No figure uses the area of a drawn shape. Areas India claims
           that the census did not count are hatched and never filled with values.
+        </p>
+        <p>
+          In two places the community map did not show India&rsquo;s official border, and it is
+          corrected with a copy of the Survey of India&rsquo;s outline. Kachchh now reaches the line
+          in the middle of Sir Creek. Four pieces of Koch Bihar inside Bangladesh are left out: they
+          were enclaves, which the two countries exchanged in 2015.
         </p>
       </Section>
     </ContentPage>

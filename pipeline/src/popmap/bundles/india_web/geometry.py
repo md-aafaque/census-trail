@@ -5,7 +5,8 @@ Steps, each measured and reported:
    share exactly identical edges; the slivers between and over them are resolved.
 2. Simplify the coverage, keeping shared edges identical (no gaps or overlaps can appear). This
    is done twice: the detail, and a coarser overview for the explorer's first view.
-3. Split India's outline into land border and coast, using Natural Earth land.
+3. Split India's outline into land border and coast, using Natural Earth land and, at Sir Creek,
+   the Survey of India's border.
 4. Place a label point inside each district and state.
 5. Encode districts, claims and the two outline lines as one TopoJSON topology per resolution.
 """
@@ -34,7 +35,7 @@ from popmap.bundles.india_web import (
     SIMPLIFY_M,
     SNAP_M,
 )
-from popmap.datasets.india_boundaries.build import EQUAL_AREA
+from popmap.datasets.india_boundaries.build import EQUAL_AREA, SURVEY_SIR_CREEK
 
 WEB = "EPSG:3857"
 LONLAT = "EPSG:4326"
@@ -123,10 +124,14 @@ def _neighbours(outline: BaseGeometry, land: BaseGeometry) -> BaseGeometry:
 
 
 def _split_outline(
-    outline: BaseGeometry, land: BaseGeometry
+    outline: BaseGeometry, land: BaseGeometry, border: BaseGeometry
 ) -> tuple[shapely.MultiLineString, shapely.MultiLineString]:
-    """India's outline as (land border, coast), using land beyond India to find neighbours."""
-    near = _neighbours(outline, land).buffer(LAND_BUFFER_M)
+    """India's outline as (land border, coast), using land beyond India to find neighbours.
+
+    `border` is known to be land border whatever lies beyond it: Natural Earth has open sea at
+    the mouth of Sir Creek.
+    """
+    near = shapely.union(_neighbours(outline, land), border).buffer(LAND_BUFFER_M)
     return _lines(outline.boundary.intersection(near)), _lines(outline.boundary.difference(near))
 
 
@@ -167,6 +172,7 @@ def _encode(
     ids: list[str],
     cleaned: list[BaseGeometry],
     land: BaseGeometry,
+    border: BaseGeometry,
     simplify_m: float,
     ne_loc: BaseGeometry,
 ) -> Resolution:
@@ -176,7 +182,7 @@ def _encode(
         )
     )
     outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
-    land_border, coast = _split_outline(outline, land)
+    land_border, coast = _split_outline(outline, land, border)
     control = _control_lines(ids, simplified, outline, ne_loc)
     # The claimed border is drawn on its own (worldview setting), so the land border leaves it out.
     land_border = _lines(land_border.difference(control["claimedBorder"].buffer(1.0)))
@@ -253,8 +259,10 @@ def build_geometry(boundaries: Path, ne_zip: Path, ne_lines_zip: Path) -> Geomet
             .geometry
         )
     )
-    detail = _encode(ids, cleaned, land, SIMPLIFY_M, ne_loc)
-    overview = _encode(ids, cleaned, land, OVERVIEW_SIMPLIFY_M, ne_loc)
+    outlines = gpd.read_parquet(boundaries / "outline.parquet").to_crs(WEB)
+    creek = outlines.set_index("outline_id").geometry[SURVEY_SIR_CREEK]
+    detail = _encode(ids, cleaned, land, creek, SIMPLIFY_M, ne_loc)
+    overview = _encode(ids, cleaned, land, creek, OVERVIEW_SIMPLIFY_M, ne_loc)
 
     labels: dict[str, tuple[float, float]] = {}
     points: dict[str, shapely.Point] = {}

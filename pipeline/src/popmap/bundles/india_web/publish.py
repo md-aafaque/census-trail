@@ -34,6 +34,7 @@ from popmap.bundles.india_web.data import (
 )
 from popmap.bundles.india_web.geometry import build_geometry
 from popmap.datasets import india_boundaries
+from popmap.datasets.india_boundaries.build import SURVEY_OUTLINE
 from popmap.hashing import sha256_file
 from popmap.manifest import load_manifest
 from popmap.report import git_version, write_report
@@ -107,6 +108,8 @@ def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
         gpd.read_parquet(boundaries / "districts.parquet").drop(columns="geometry")
     )
 
+    outlines = gpd.read_parquet(boundaries / "outline.parquet").set_index("outline_id")
+
     geometry = build_geometry(boundaries, *ne_zip)
     order = unit_order(units)
     shapes = {
@@ -146,6 +149,7 @@ def build(root: Path) -> tuple[Bundle, list[dict[str, str]]]:
         files=files,
         observations=observations,
         published_units=units,
+        official=outlines.geometry[SURVEY_OUTLINE],
         problems=problems,
     )
     return bundle, inputs

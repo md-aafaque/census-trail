@@ -107,7 +107,7 @@ flowchart LR
   build unless its exact size and reason are on record.
 - **derive** works out density, sex ratio and growth, and prepares the district shapes.
 - **bundle** packs what the browser loads (3.6 MB), then decodes every value again and compares it
-  with the original.
+  with the original, and the drawn border with the Survey of India's outline.
 
 **The site**
 
@@ -140,6 +140,9 @@ pnpm --filter web measure http://localhost:3418    # first load on simulated 4G
 - **Outlines are approximate.** They come from a community map, not the Survey of India, and some
   districts differ noticeably from their census area. They do not settle where any border lies. No
   figure uses the area of a drawn shape.
+- **India's border is corrected in two places** with a copy of the Survey of India's outline: along
+  Sir Creek, and at four former enclaves in Bangladesh, exchanged in 2015. A check keeps the whole
+  drawn border within 4 km of that outline. The copy's date is not known.
 - **Every year is shown on the districts of 2011**, as the census office recalculated them. States
   and districts created since then, such as Telangana, are not shown.
 - **The latest census is 2011.** Values between censuses are this project's own estimates.
@@ -156,6 +159,7 @@ Census Trail is an independent project. It is not connected with the census offi
 | [Census of India 2011](https://censusindia.gov.in), Tables A-1 and A-2, Office of the Registrar General & Census Commissioner, India | Every count and area                                            | Reuse not yet confirmed with the census office                     |
 | [DataMeet India maps](https://github.com/datameet/maps)                                                                              | District outlines and hatched areas                             | [CC BY 2.5 India](https://creativecommons.org/licenses/by/2.5/in/) |
 | LSIB, US Department of State, from DataMeet's copy                                                                                   | The extent of Aksai Chin                                        | Public domain, according to DataMeet                               |
+| Survey of India outline, from DataMeet's copy                                                                                        | The border along Sir Creek, and checking the rest of the border | Reuse not yet confirmed with the Survey                            |
 | [Natural Earth](https://www.naturalearthdata.com)                                                                                    | Telling land border from coast, and finding the Line of Control | Public domain                                                      |
 | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [Protomaps](https://protomaps.com)                      | Background map                                                  | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)         |
 | Noto Sans and Source Serif 4                                                                                                         | Text and map labels                                             | SIL Open Font License 1.1                                          |

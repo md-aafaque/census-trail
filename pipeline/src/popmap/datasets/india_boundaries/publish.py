@@ -68,6 +68,7 @@ def run(root: Path) -> tuple[dict[str, Any], Path, Path | None]:
                         "sha256": sha256_file(units_path),
                     },
                 ],
+                "corrections": b.corrections,
                 "files": files,
                 "crs": "EPSG:4326",
                 "validation": "pass",

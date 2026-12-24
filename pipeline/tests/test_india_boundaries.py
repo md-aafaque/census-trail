@@ -3,7 +3,14 @@
 import geopandas as gpd
 import shapely
 
-from popmap.datasets.india_boundaries.build import Boundaries, _polygonal, cut_out
+from popmap.datasets.india_boundaries.build import (
+    Boundaries,
+    _polygonal,
+    cut_out,
+    joined,
+    stretch,
+    without_outliers,
+)
 from popmap.datasets.india_boundaries.checks import (
     check_claims,
     check_overlaps,
@@ -45,6 +52,35 @@ def test_claims_must_not_overlap_filled_districts() -> None:
     assert check_claims(clear).findings == []
     clash = boundaries({"a": square(80, 20)}, {"claim": square(80.5, 20)})
     assert [f.area for f in check_claims(clash).findings] == ["claim"]
+
+
+def test_only_pieces_wholly_outside_the_official_outline_are_left_out() -> None:
+    inside, across, outside = square(80.1, 20.1, 0.2), square(80.9, 20.9, 0.2), square(82, 20)
+    kept = without_outliers(shapely.union_all([inside, across, outside]), square(80, 20))
+    assert shapely.equals(kept, shapely.union_all([inside, across]))
+
+
+def test_a_stretch_of_the_official_outline_goes_the_shorter_way_round() -> None:
+    official = shapely.union(shapely.box(0, 0, 10, 10), shapely.box(20, 0, 21, 1))
+    west = stretch(official, shapely.Point(0, 1), shapely.Point(-1, 9))  # near it is enough
+    assert shapely.equals(west, shapely.LineString([(0, 1), (0, 9)]))
+    for corner, before, after in (  # wherever the ring happens to start
+        ((0, 0), (0, 1), (1, 0)),
+        ((10, 0), (9, 0), (10, 1)),
+        ((10, 10), (10, 9), (9, 10)),
+        ((0, 10), (1, 10), (0, 9)),
+    ):
+        around = stretch(official, shapely.Point(before), shapely.Point(after))
+        assert shapely.equals(around, shapely.LineString([before, corner, after]))
+
+
+def test_a_district_is_taken_up_to_the_official_border_and_its_creeks_closed_off() -> None:
+    # It stops 1 short of the border, a creek opens on that side, and it has a lake of its own.
+    lake = shapely.box(7, 7, 8, 8)
+    district = shapely.box(1, 0, 10, 10) - shapely.box(1, 4, 5, 5) - lake
+    strip = shapely.box(0, 1, 2, 9)
+    whole = shapely.union(shapely.box(1, 0, 10, 10), strip)
+    assert shapely.equals(joined(district, strip), whole - lake)
 
 
 def test_a_claim_takes_the_pieces_it_strands_on_its_far_side() -> None:

@@ -9,7 +9,7 @@ borders stay identical, and encoded as TopoJSON.
 from popmap.datasets import india_boundaries, india_population
 
 BUNDLE_ID = "india-web"
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 INPUTS = (
     f"{india_population.DATASET_ID}@{india_population.VERSION}",
     f"{india_boundaries.DATASET_ID}@{india_boundaries.VERSION}",

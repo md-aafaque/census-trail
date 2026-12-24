@@ -12,6 +12,7 @@
 - V-WEB-7: the overview (the explorer's first view) is the same coverage drawn coarser: every
   district and claim once, valid shapes, shared edges, areas close to the published ones, and an
   outline whose land border and coast add up.
+- V-WEB-8: the land border and claimed border, as drawn, keep to the Survey of India's outline.
 """
 
 import gzip
@@ -22,6 +23,7 @@ from typing import Any
 
 import geopandas as gpd
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 import shapely
 from shapely.geometry.base import BaseGeometry
@@ -50,6 +52,10 @@ LINE_TOLERANCE = 0.005  # land border + coast must equal the outline's length wi
 # These limits guard against a regression; they are not a licence to draw worse.
 OVERVIEW_MAX_AREA_CHANGE_PCT = 8.0
 OVERVIEW_MAX_AREA_CHANGE_KM2 = 8.0
+BORDER_STEP_M = 1_000.0  # measure the drawn border against the official one this often
+# Most of it lies within 1 km, and the rest within 3.3 km (measured 2026-12-24). The enclaves and
+# side creeks that 0.5.1 drew as border were 4.1 to 12.2 km off.
+MAX_BORDER_OFFSET_KM = 4.0
 DETAIL_FILE = "geo.topo.json"
 OVERVIEW_FILE = "geo-overview.topo.json"
 
@@ -65,6 +71,7 @@ class Bundle:
     files: dict[str, bytes]  # serialized outputs, by path inside the bundle
     observations: pl.DataFrame
     published_units: pl.DataFrame
+    official: BaseGeometry  # the Survey of India's outline, EPSG:4326
     problems: list[str] = field(default_factory=list)
 
 
@@ -365,6 +372,52 @@ def check_overview(b: Bundle) -> CheckResult:
     return result
 
 
+def border_offsets(
+    line: BaseGeometry, official: BaseGeometry
+) -> tuple[npt.NDArray[np.object_], npt.NDArray[np.float64]]:
+    """Points along a line, and each one's distance to the official outline (metres in and out)."""
+    points = np.concatenate(
+        [
+            shapely.line_interpolate_point(part, np.arange(0, part.length, BORDER_STEP_M))
+            for part in shapely.get_parts(line)
+        ]
+    )
+    xy, ring = shapely.get_coordinates(
+        shapely.get_rings(shapely.get_parts(official)), return_index=True
+    )
+    steps = np.stack([xy[:-1], xy[1:]], axis=1)[ring[:-1] == ring[1:]]
+    _, metres = shapely.STRtree(shapely.linestrings(steps)).query_nearest(
+        points, all_matches=False, return_distance=True
+    )
+    return points, metres
+
+
+def check_official_border(b: Bundle) -> CheckResult:
+    result = CheckResult("V-WEB-8", "The drawn border keeps to the Survey of India's outline")
+    official = gpd.GeoSeries([b.official], crs="EPSG:4326").to_crs(EQUAL_AREA).iloc[0]
+    for name in (DETAIL_FILE, OVERVIEW_FILE):
+        lines = decode_object(_topology(b, name), "lines")
+        for key in ("landBorder", "claimedBorder"):
+            line = gpd.GeoSeries([lines[key]], crs="EPSG:4326").to_crs(EQUAL_AREA).iloc[0]
+            points, metres = border_offsets(line, official)
+            result.compared += len(points)
+            km = metres / 1000
+            worst = int(km.argmax())
+            place = gpd.GeoSeries([points[worst]], crs=EQUAL_AREA).to_crs("EPSG:4326").iloc[0]
+            where = f"{shapely.get_y(place):.2f}°N {shapely.get_x(place):.2f}°E"
+            result.notes.append(
+                f"{name} {key}: median {np.median(km):.2f} km from it, 95% within "
+                f"{np.percentile(km, 95):.2f} km, most {km[worst]:.2f} km at {where}"
+            )
+            if km[worst] > MAX_BORDER_OFFSET_KM:
+                result.findings.append(
+                    _finding(
+                        result.check, key, "offset", round(float(km[worst]), 2), f"{name}: {where}"
+                    )
+                )
+    return result
+
+
 def validate(b: Bundle, explanations: dict[Key, Explanation] | None = None) -> dict[str, Any]:
     checks: list[Callable[[Bundle], CheckResult]] = [
         check_geometry,
@@ -374,6 +427,7 @@ def validate(b: Bundle, explanations: dict[Key, Explanation] | None = None) -> d
         check_sizes,
         check_lines,
         check_overview,
+        check_official_border,
     ]
     known = load_explanations(PACKAGE) if explanations is None else explanations
     return run_checks(b, checks, known)

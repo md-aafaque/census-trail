@@ -1,19 +1,22 @@
 """Build india-boundaries-c2011 from the raw datameet-in-maps files (ADR-0012, ADR-0011 §8).
 
 Steps, each documented: verify the raw files against their manifest; repair invalid shapes;
-join districts to the india-population units by census code; keep the "Data Not Available"
-polygon as a claim area; cut Aksai Chin, and the parts of Leh stranded beyond it, out of Leh's
-filled area (claimed territory the census did not enumerate) and keep them as a claim; dissolve
-states and India; record each district's area deviation from the official census area.
+join districts to the india-population units by census code; correct the two places where the
+layer leaves India's official border, using the Survey of India's outline; keep the "Data Not
+Available" polygon as a claim area; cut Aksai Chin, and the parts of Leh stranded beyond it, out
+of Leh's filled area (claimed territory the census did not enumerate) and keep them as a claim;
+dissolve states and India; record each district's area deviation from the official census area.
 """
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import geopandas as gpd
 import pandas as pd
 import polars as pl
 import shapely
+from shapely.ops import substring
 
 from popmap.hashing import sha256_file
 from popmap.manifest import load_manifest
@@ -26,10 +29,21 @@ REQUIRED = (
     "districts-2011/prj",
     "disputed/india-disputed-lsib",
     "country/india-composite",
+    "soi-indiaboundary/shp",
+    "soi-indiaboundary/shx",
+    "soi-indiaboundary/dbf",
+    "soi-indiaboundary/prj",
 )
 EQUAL_AREA = "ESRI:102028"  # Asia South Albers Equal Area Conic
 LEH = "003"
 AKSAI_CHIN_LABEL = "Aksai Chin (disp)"
+KOCH_BIHAR = "329"
+KACHCHH = "468"
+# The border runs up the middle of Sir Creek from the sea, then east to a corner in the Rann.
+SIR_CREEK = ((68.19, 23.69), (68.745, 23.967))  # its two ends, lon/lat
+SIR_CREEK_REACH_M = 2_500.0  # the marsh lies at most 2.13 km from that line (2026-12-24)
+SURVEY_OUTLINE = "india.survey-of-india"
+SURVEY_SIR_CREEK = "india.survey-of-india.sir-creek"
 
 
 class BoundaryError(RuntimeError):
@@ -45,6 +59,7 @@ class Boundaries:
     outline: gpd.GeoDataFrame
     inputs: list[dict[str, str]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    corrections: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _verified_paths(raw: Path) -> tuple[dict[str, Path], list[dict[str, str]]]:
@@ -74,6 +89,43 @@ def _polygonal(geom: shapely.Geometry) -> shapely.Geometry:
         if isinstance(g, shapely.Polygon | shapely.MultiPolygon)
     ]
     return shapely.union_all(parts)
+
+
+def without_outliers(district: shapely.Geometry, official: shapely.Geometry) -> shapely.Geometry:
+    """A district without its detached pieces that lie wholly outside the official outline.
+
+    For Koch Bihar these are former enclaves inside Bangladesh. The two countries exchanged their
+    enclaves on 31 July 2015, and the map shows today's borders.
+    """
+    parts = shapely.get_parts(district)
+    return shapely.union_all(parts[shapely.intersects(parts, official)])
+
+
+def stretch(
+    official: shapely.Geometry, start: shapely.Geometry, end: shapely.Geometry
+) -> shapely.Geometry:
+    """The official outline's mainland border from one point to another, the shorter way round."""
+    ring = max(shapely.get_parts(official), key=lambda g: g.area).exterior
+    a, b = sorted((ring.project(start), ring.project(end)))
+    rest = [substring(ring, b, ring.length), substring(ring, 0, a)]
+    ways = [substring(ring, a, b), shapely.line_merge(shapely.union_all(rest))]
+    return min(ways, key=lambda way: way.length)
+
+
+def joined(district: shapely.Geometry, strip: shapely.Geometry) -> shapely.Geometry:
+    """A district and a strip beside it as one shape, with any water they close off filled in.
+
+    DataMeet's Kachchh ends at the marsh east of Sir Creek and has creeks that open on the border.
+    India's official border runs down the middle of the creek and straight past the openings.
+    """
+    both = shapely.union(district, strip)
+    ponds = [
+        shapely.Polygon(ring)
+        for part in shapely.get_parts(both)
+        for ring in part.interiors
+        if ring.intersects(strip)
+    ]
+    return _polygonal(shapely.union_all([both, *ponds]))
 
 
 def cut_out(
@@ -125,6 +177,40 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
         columns={"DISTRICT": "source_name", "area_km2": "census_km2", "name": "name"}
     )
 
+    # The layer leaves India's official border in two places.
+    survey = gpd.read_file(paths["soi-indiaboundary/shp"]).to_crs("EPSG:4326")
+    official = _polygonal(shapely.union_all([_polygonal(g) for g in survey.geometry]))
+    ends = gpd.GeoSeries(shapely.points(SIR_CREEK), crs="EPSG:4326").to_crs(EQUAL_AREA)
+    metric = gpd.GeoSeries([official], crs="EPSG:4326").to_crs(EQUAL_AREA).iloc[0]
+    creek = stretch(metric, ends.iloc[0], ends.iloc[1])
+    near = shapely.intersection(metric, shapely.buffer(creek, SIR_CREEK_REACH_M))
+    beside = max(shapely.get_parts(near), key=lambda g: g.area)  # not islands across the mouth
+    creek, strip = gpd.GeoSeries([creek, beside], crs=EQUAL_AREA).to_crs("EPSG:4326")
+    shapes = dict(zip(districts["district_code"], districts.geometry, strict=True))
+    corrections = []
+    for code, change, shape in (
+        (
+            KOCH_BIHAR,
+            "former enclaves inside Bangladesh left out",
+            without_outliers(shapes[KOCH_BIHAR], official),
+        ),
+        (
+            KACHCHH,
+            "taken up to the official border along Sir Creek",
+            joined(shapes[KACHCHH], strip),
+        ),
+    ):
+        km2 = gpd.GeoSeries([shapes[code], shape], crs="EPSG:4326").to_crs(EQUAL_AREA).area / 1e6
+        corrections.append(
+            {
+                "unit_id": f"in.c2011.district.{code}",
+                "change": change,
+                "km2_before": round(km2.iloc[0], 3),
+                "km2_after": round(km2.iloc[1], 3),
+            }
+        )
+        shapes[code] = shape
+
     # Cut claimed territory the census did not enumerate out of Leh's filled area.
     lsib = gpd.read_file(paths["disputed/india-disputed-lsib"]).to_crs("EPSG:4326")
     aksai = lsib[lsib["COUNTRY_NA"] == AKSAI_CHIN_LABEL]
@@ -141,8 +227,7 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
     ]
     if len(aksai) == 1:
         aksai_geom = _polygonal(aksai.geometry.iloc[0])
-        leh = districts["district_code"] == LEH
-        filled, claimed = cut_out(districts.geometry[leh].iloc[0], aksai_geom)
+        shapes[LEH], claimed = cut_out(shapes[LEH], aksai_geom)
         claims.append(
             {
                 "claim_id": "lsib.aksai-chin-in-leh",
@@ -152,10 +237,13 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
                 "geometry": claimed,
             }
         )
-        geoms = [filled if is_leh else g for g, is_leh in zip(districts.geometry, leh, strict=True)]
-        districts = districts.set_geometry(
-            gpd.GeoSeries(geoms, index=districts.index, crs=districts.crs)
+    districts = districts.set_geometry(
+        gpd.GeoSeries(
+            [shapes[code] for code in districts["district_code"]],
+            index=districts.index,
+            crs=districts.crs,
         )
+    )
     claims_gdf = gpd.GeoDataFrame(claims, geometry="geometry", crs="EPSG:4326")
 
     equal_area = districts.to_crs(EQUAL_AREA)
@@ -185,9 +273,17 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
     outline_layer = gpd.read_file(paths["country/india-composite"]).to_crs("EPSG:4326")
     outline = gpd.GeoDataFrame(
         {
-            "outline_id": ["india.official-worldview"],
-            "source": ["datameet-in-maps country/india-composite (CC0)"],
-            "geometry": [_polygonal(shapely.union_all(list(outline_layer.geometry)))],
+            "outline_id": ["india.official-worldview", SURVEY_OUTLINE, SURVEY_SIR_CREEK],
+            "source": [
+                "datameet-in-maps country/india-composite (CC0)",
+                "datameet-in-maps soi-indiaboundary, a copy of the Survey of India's outline",
+                "datameet-in-maps soi-indiaboundary: the stretch Kachchh is taken up to",
+            ],
+            "geometry": [
+                _polygonal(shapely.union_all(list(outline_layer.geometry))),
+                official,
+                creek,
+            ],
         },
         crs="EPSG:4326",
     )
@@ -200,6 +296,7 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
         outline=outline,
         inputs=inputs,
         problems=problems,
+        corrections=corrections,
     )
 
 

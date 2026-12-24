@@ -2,11 +2,13 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 import pytest
 import shapely
 
+from popmap.bundles.india_web.checks import Bundle, border_offsets, check_official_border
 from popmap.bundles.india_web.codec import decode_object, decode_values
 from popmap.bundles.india_web.data import build_values, unit_order
 from popmap.bundles.india_web.geometry import _split_outline
@@ -150,9 +152,57 @@ def test_channels_between_islands_are_coast_not_land_border() -> None:
     mainland = shapely.union_all([box(0, 0, 50, 200), box(0, 101, 100, 200)])
     island = shapely.difference(box(51, 0, 100, 100), box(51, 90, 61, 100))
     outline = shapely.union_all([mainland, island])
-    border, coast = _split_outline(outline, box(0, 0, 300, 200))
+    land = box(0, 0, 300, 200)
+    border, coast = _split_outline(outline, land, shapely.LineString())
     assert 195e3 < border.length < 205e3  # the 200 km that face the neighbour
     assert border.length + coast.length == pytest.approx(outline.boundary.length)
+
+    # A stretch known to be border is one, though the land layer has sea beyond it: here the first
+    # 10 km of the south coast, and the 1 km of outline that lies within reach of each end.
+    known = shapely.LineString([(9e6, 2e6), (9e6 + 10e3, 2e6)])
+    longer, _ = _split_outline(outline, land, known)
+    assert longer.length == pytest.approx(border.length + 12e3)
+
+
+def test_the_drawn_border_is_measured_to_the_nearest_part_of_the_official_outline() -> None:
+    official = shapely.union(shapely.box(0, 0, 9e3, 9e3), shapely.box(5e4, 0, 6e4, 1e3))
+    drawn = shapely.LineString([(0, 0), (0, 5e3), (-3e3, 5e3)])  # 5 km on the outline, 3 km off it
+    _, metres = border_offsets(drawn, official)
+    assert list(metres) == [0, 0, 0, 0, 0, 0, 1000, 2000]  # one point per km
+
+
+def test_a_border_drawn_far_from_the_official_outline_is_flagged() -> None:
+    def bundle(border_lon: float) -> Bundle:
+        lines = {
+            "landBorder": [[border_lon, 20], [border_lon, 21]],
+            "claimedBorder": [[80, 21], [81, 21]],
+        }
+        topology = {
+            "arcs": list(lines.values()),
+            "objects": {
+                "lines": {
+                    "geometries": [
+                        {"type": "LineString", "arcs": [i], "properties": {"id": name}}
+                        for i, name in enumerate(lines)
+                    ]
+                }
+            },
+        }
+        file = json.dumps(topology).encode()
+        rest: dict[str, Any] = dict.fromkeys(
+            ("geometry", "units", "values", "notes", "sources", "locators", "observations")
+        )
+        return Bundle(
+            **rest,
+            files={"geo.topo.json": file, "geo-overview.topo.json": file},
+            published_units=pl.DataFrame(),
+            official=shapely.box(80, 20, 81, 21),
+        )
+
+    assert check_official_border(bundle(80.0)).findings == []
+    assert check_official_border(bundle(79.98)).findings == []  # about 2 km west of it
+    flagged = check_official_border(bundle(79.9)).findings  # about 10 km west of it
+    assert [f.area for f in flagged] == ["landBorder", "landBorder"]  # the detail and the overview
 
 
 def test_natural_earth_files_come_from_its_own_host() -> None:

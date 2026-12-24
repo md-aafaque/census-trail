@@ -153,7 +153,7 @@ export const BORDER_LINE: Record<"official" | "control", string> = {
 };
 
 export const BORDER_SOURCES =
-  "Lines: DataMeet (CC BY 2.5 IN) and LSIB (US State Department); Line of Control identified with Natural Earth; approximate.";
+  "Lines: DataMeet (CC BY 2.5 IN), LSIB (US State Department) and, along Sir Creek, the Survey of India; Line of Control identified with Natural Earth; approximate.";
 
 /** The same reasons, short enough for a table cell. */
 export const NO_FIGURE_SHORT: Record<string, string> = {
