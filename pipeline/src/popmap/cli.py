@@ -9,7 +9,8 @@ import polars as pl
 import typer
 
 from popmap import __version__
-from popmap.bundles import india_web
+from popmap.bundles import basemap, india_web
+from popmap.bundles.basemap.publish import run as bundle_basemap
 from popmap.bundles.india_web.publish import run as bundle_india_web
 from popmap.config import (
     DATA_ENV_VAR,
@@ -208,11 +209,11 @@ def derive(
 
 @app.command()
 def bundle(
-    name: Annotated[str, typer.Argument(help="Bundle ID: india-web.")],
+    name: Annotated[str, typer.Argument(help="Bundle ID: india-web or basemap.")],
     data_dir: DataDir = None,
 ) -> None:
-    """Build a web bundle from published datasets, check it, and write it if the checks pass."""
-    builders = {india_web.BUNDLE_ID: bundle_india_web}
+    """Build what the web app loads, check it, and write it if the checks pass."""
+    builders = {india_web.BUNDLE_ID: bundle_india_web, basemap.BUNDLE_ID: bundle_basemap}
     builder = builders.get(name)
     if builder is None:
         raise _fail(f"unknown bundle {name!r}; available: {', '.join(builders)}")
