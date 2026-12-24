@@ -140,7 +140,7 @@ export const CLAIM_TEXT: Record<string, { title: string; text: string }> = {
   },
   "lsib.aksai-chin-in-leh": {
     title: "Aksai Chin: claimed by India, not counted by the census",
-    text: "A disputed area in the US State Department's boundary data (LSIB). The census counted the rest of Leh district only.",
+    text: "The disputed area in the US State Department's boundary data (LSIB), and the parts of Leh district's outline beyond it. The census counted only the rest of the district.",
   },
 };
 
