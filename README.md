@@ -6,8 +6,8 @@ to the census table, row and column it came from.
 
 ![Map of India with each district coloured by population density in 2011, a legend, and a timeline of the 12 censuses](.github/images/density-2011.png)
 
-> **Status:** works locally, not deployed. Please read the [limitations](#limitations) before using
-> its maps or figures.
+> **Live site:** <https://census-trail.vercel.app>. Please read the [limitations](#limitations) before
+> using its maps or figures.
 
 ## What it does
 
