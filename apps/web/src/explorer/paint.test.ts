@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { palette } from "@/design/palette";
 import { fakeDoc, fakeUnit } from "./fixtures";
-import { dotsFor, paintDistricts } from "./paint";
+import { dotsFor, factsOfBoth, paintDistricts } from "./paint";
 
 const units = [
   fakeUnit(0, "country"),
@@ -49,6 +49,13 @@ describe("paintDistricts (ADR-0013)", () => {
   it("counts districts per class for the legend, and says which keys it needs", () => {
     expect(facts.counts).toEqual([1, 1, 0, 0, 0, 1, 0, 1]);
     expect(facts).toMatchObject({ noFigure: true, offScale: false, estimate: true });
+  });
+
+  it("explains the patterns of both censuses side by side, with the later one's histogram", () => {
+    const plain = { counts: [2, 3], noFigure: false, offScale: false, estimate: false };
+    const earlier = { counts: [4, 1], noFigure: true, offScale: false, estimate: true };
+    expect(factsOfBoth(earlier, plain)).toEqual({ ...earlier, counts: [2, 3] });
+    expect(factsOfBoth(plain, plain)).toEqual(plain);
   });
 
   it("keeps growth over an interval far from ten years off the per-census scale", () => {

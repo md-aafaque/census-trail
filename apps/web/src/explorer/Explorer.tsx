@@ -26,7 +26,7 @@ import {
   type ValuesDoc,
 } from "./data";
 import { formatSignedPercent, formatVar } from "./format";
-import { onScale, paintDistricts } from "./paint";
+import { factsOfBoth, onScale, paintDistricts } from "./paint";
 import { unitBounds, type Bounds } from "./bounds";
 import { buildGeometry, buildGeometryInSteps, CLAIM_BASE, type MapGeometry } from "./map/geometry";
 import type { HoverInfo, Padding } from "./map/MapView";
@@ -226,10 +226,10 @@ export default function Explorer() {
   );
   const doc = change ? change.doc : yearDocs[varId];
   // Side by side: the earlier census on the left, in the same colours.
-  const swipePaints = useMemo(
+  const earlier = useMemo(
     () =>
       state.compare === "swipe" && units && docs[baseVar]
-        ? paintDistricts(docs[baseVar], state.from, units, theme).paints
+        ? paintDistricts(docs[baseVar], state.from, units, theme)
         : null,
     [state.compare, units, docs, baseVar, state.from, theme],
   );
@@ -437,7 +437,7 @@ export default function Explorer() {
         className={`relative min-h-0 flex-1 overflow-hidden ${selected !== null ? "panel-open" : ""}`}
         style={{ background: "var(--map-water)" }}
       >
-        {meta && state.compare === "swipe" && swipePaints && (
+        {meta && state.compare === "swipe" && earlier && (
           // The earlier census, left of the divider: a second map that follows the first.
           <div
             className="pointer-events-none absolute inset-0 z-[1]"
@@ -449,7 +449,7 @@ export default function Explorer() {
               detail={shapes?.detail ? shapes.geometry : null}
               claims={meta.manifest.geometry.claims}
               theme={theme}
-              paints={swipePaints}
+              paints={earlier.paints}
               symbols={null}
               selected={selected}
               focus={null}
@@ -571,7 +571,7 @@ export default function Explorer() {
               borders={state.borders}
               onBorders={(borders) => update({ borders })}
               theme={theme}
-              facts={painted.facts}
+              facts={earlier ? factsOfBoth(earlier.facts, painted.facts) : painted.facts}
               offRound={offRound}
               growth={state.layer === "growth" ? state.growth : null}
               onGrowth={(growth) => update({ growth })}

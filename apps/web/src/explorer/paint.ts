@@ -24,6 +24,16 @@ export interface PaintFacts {
   estimate: boolean;
 }
 
+/** Side by side, the legend must explain what either half shows. The histogram is the later year's. */
+export function factsOfBoth(earlier: PaintFacts, later: PaintFacts): PaintFacts {
+  return {
+    counts: later.counts,
+    noFigure: earlier.noFigure || later.noFigure,
+    offScale: earlier.offScale || later.offScale,
+    estimate: earlier.estimate || later.estimate,
+  };
+}
+
 const DARK_INK = "#1f1e1b";
 
 /** Dots are dark or light, whichever stands out more against the fill. */
