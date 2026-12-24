@@ -4,10 +4,12 @@ import json
 from pathlib import Path
 
 import polars as pl
+import pytest
 import shapely
 
 from popmap.bundles.india_web.codec import decode_object, decode_values
 from popmap.bundles.india_web.data import build_values, unit_order
+from popmap.bundles.india_web.geometry import _split_outline
 from popmap.sources import natural_earth
 
 ORDER_UNITS = pl.DataFrame(
@@ -136,6 +138,19 @@ def test_decoder_meets_the_contract_shared_with_the_web_app() -> None:
         }, (e["unit"], e["round"])
     for unit, census_round in contract["absent"]:
         assert (order[unit], census_round) not in decoded
+
+
+def test_channels_between_islands_are_coast_not_land_border() -> None:
+    def box(x0: float, y0: float, x1: float, y1: float) -> shapely.Polygon:  # km, a made-up delta
+        return shapely.box(9e6 + x0 * 1e3, 2e6 + y0 * 1e3, 9e6 + x1 * 1e3, 2e6 + y1 * 1e3)
+
+    # An island in the corner between the sea (south) and a neighbour (east), with 1 km channels
+    # to the mainland on its other two sides. The land layer fills the channels in.
+    mainland = shapely.union_all([box(0, 0, 50, 200), box(0, 101, 100, 200)])
+    outline = shapely.union_all([mainland, box(51, 0, 100, 100)])
+    border, coast = _split_outline(outline, box(0, 0, 300, 200))
+    assert 195e3 < border.length < 205e3  # the 200 km that face the neighbour
+    assert border.length + coast.length == pytest.approx(outline.boundary.length)
 
 
 def test_natural_earth_files_come_from_its_own_host() -> None:

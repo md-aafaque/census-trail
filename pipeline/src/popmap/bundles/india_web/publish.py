@@ -43,6 +43,7 @@ from popmap.staging import StageError, write_json
 NE_KEY = "land-10m"
 NE_LINES_KEY = "boundary-lines-land-10m"
 A01_SOURCE = "census-in-a01"
+LINES = "landBorder, coast, loc, lac, claimedBorder"
 
 
 def _json_default(value: object) -> object:
@@ -170,7 +171,7 @@ def _manifest(bundle: Bundle, inputs: list[dict[str, str]]) -> dict[str, Any]:
         "units": len(bundle.units),
         "geometry": {
             "file": "geo.topo.json",
-            "objects": {"units": "districts and claims", "lines": "landBorder, coast"},
+            "objects": {"units": "districts and claims", "lines": LINES},
             "claims": sorted(bundle.geometry.claims),
             "simplifyMetres": SIMPLIFY_M,
             "quantization": QUANTIZATION,

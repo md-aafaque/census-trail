@@ -2,9 +2,9 @@
 
 Steps, each documented: verify the raw files against their manifest; repair invalid shapes;
 join districts to the india-population units by census code; keep the "Data Not Available"
-polygon as a claim area; clip Aksai Chin out of Leh's filled area (claimed territory the
-census did not enumerate) and keep it as a claim; dissolve states and India; record each
-district's area deviation from the official census area.
+polygon as a claim area; cut Aksai Chin, and the parts of Leh stranded beyond it, out of Leh's
+filled area (claimed territory the census did not enumerate) and keep them as a claim; dissolve
+states and India; record each district's area deviation from the official census area.
 """
 
 from dataclasses import dataclass, field
@@ -76,6 +76,25 @@ def _polygonal(geom: shapely.Geometry) -> shapely.Geometry:
     return shapely.union_all(parts)
 
 
+def cut_out(
+    district: shapely.Geometry, claim: shapely.Geometry
+) -> tuple[shapely.Geometry, shapely.Geometry]:
+    """Split a district into the area to fill with values and the area claimed but not counted.
+
+    Cutting a claim out can strand pieces of the district on its far side, joined to the rest only
+    through claimed territory. The census did not enumerate those either, so they go with the
+    claim. DataMeet's Leh reaches beyond LSIB's Aksai Chin: 1,563 km² in 32 pieces (2026-12-24).
+    """
+    filled: list[shapely.Geometry] = []
+    claimed = [_polygonal(shapely.intersection(district, claim))]
+    for part in shapely.get_parts(district):
+        rest = _polygonal(shapely.difference(part, claim))
+        pieces = sorted(shapely.get_parts(rest), key=lambda g: g.area)
+        filled += pieces[-1:]
+        claimed += pieces[:-1]
+    return shapely.union_all(filled), _polygonal(shapely.union_all(claimed))
+
+
 def build(raw: Path, units: pl.DataFrame) -> Boundaries:
     paths, inputs = _verified_paths(raw)
     problems: list[str] = []
@@ -106,7 +125,7 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
         columns={"DISTRICT": "source_name", "area_km2": "census_km2", "name": "name"}
     )
 
-    # Clip claimed territory the census did not enumerate out of Leh's filled area.
+    # Cut claimed territory the census did not enumerate out of Leh's filled area.
     lsib = gpd.read_file(paths["disputed/india-disputed-lsib"]).to_crs("EPSG:4326")
     aksai = lsib[lsib["COUNTRY_NA"] == AKSAI_CHIN_LABEL]
     if len(aksai) != 1:
@@ -123,20 +142,17 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
     if len(aksai) == 1:
         aksai_geom = _polygonal(aksai.geometry.iloc[0])
         leh = districts["district_code"] == LEH
-        leh_geom = districts.geometry[leh].iloc[0]
+        filled, claimed = cut_out(districts.geometry[leh].iloc[0], aksai_geom)
         claims.append(
             {
                 "claim_id": "lsib.aksai-chin-in-leh",
-                "label": "Aksai Chin (LSIB): claimed territory within the Leh polygon that the "
-                "2011 census did not enumerate",
+                "label": "Aksai Chin (LSIB) and the parts of the Leh polygon beyond it: claimed "
+                "territory that the 2011 census did not enumerate",
                 "source": "datameet-in-maps disputed/india-disputed-lsib",
-                "geometry": _polygonal(leh_geom.intersection(aksai_geom)),
+                "geometry": claimed,
             }
         )
-        clipped = _polygonal(leh_geom.difference(aksai_geom))
-        geoms = [
-            clipped if is_leh else g for g, is_leh in zip(districts.geometry, leh, strict=True)
-        ]
+        geoms = [filled if is_leh else g for g, is_leh in zip(districts.geometry, leh, strict=True)]
         districts = districts.set_geometry(
             gpd.GeoSeries(geoms, index=districts.index, crs=districts.crs)
         )

@@ -3,8 +3,13 @@
 import geopandas as gpd
 import shapely
 
-from popmap.datasets.india_boundaries.build import Boundaries, _polygonal
-from popmap.datasets.india_boundaries.checks import check_claims, check_overlaps, check_units
+from popmap.datasets.india_boundaries.build import Boundaries, _polygonal, cut_out
+from popmap.datasets.india_boundaries.checks import (
+    check_claims,
+    check_overlaps,
+    check_stranded,
+    check_units,
+)
 
 
 def square(x: float, y: float, size: float = 1.0) -> shapely.Polygon:
@@ -40,6 +45,22 @@ def test_claims_must_not_overlap_filled_districts() -> None:
     assert check_claims(clear).findings == []
     clash = boundaries({"a": square(80, 20)}, {"claim": square(80.5, 20)})
     assert [f.area for f in check_claims(clash).findings] == ["claim"]
+
+
+def test_a_claim_takes_the_pieces_it_strands_on_its_far_side() -> None:
+    mainland, island = shapely.box(80, 20, 84, 21), square(90, 20)
+    claim = shapely.box(82, 19, 83, 22)  # cuts the mainland in two: 2° west of it, 1° east
+    filled, claimed = cut_out(shapely.union_all([mainland, island]), claim)
+    assert shapely.equals(filled, shapely.union_all([shapely.box(80, 20, 82, 21), island]))
+    assert shapely.equals(claimed, shapely.box(82, 20, 84, 21))
+
+
+def test_a_filled_piece_stranded_behind_a_claim_is_flagged() -> None:
+    claim: dict[str, shapely.Geometry] = {"claim": square(81, 20)}
+    beside = boundaries({"a": square(80, 20), "b": square(82, 20)}, claim)
+    assert check_stranded(beside).findings == []  # two districts, each whole
+    split = shapely.union_all([square(80, 20), shapely.box(82, 20, 82.5, 21)])
+    assert [f.area for f in check_stranded(boundaries({"a": split}, claim)).findings] == ["a"]
 
 
 def test_units_need_one_valid_shape_each() -> None:

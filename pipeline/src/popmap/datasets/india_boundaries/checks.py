@@ -2,13 +2,15 @@
 
 The layer is approximate by decision (ADR-0012), so area deviation is reported, not failed.
 What must hold: every census district has exactly one valid polygonal shape; districts do not
-overlap beyond the small slivers measured on 2026-12-05; no value-filled area overlaps a claim.
+overlap beyond the small slivers measured on 2026-12-05; no value-filled area overlaps a claim
+or is stranded behind one.
 """
 
 from collections.abc import Callable
 from typing import Any
 
 import geopandas as gpd
+import shapely
 
 from popmap.datasets.india_boundaries.build import EQUAL_AREA, Boundaries
 from popmap.validation import (
@@ -101,6 +103,24 @@ def check_claims(b: Boundaries) -> CheckResult:
     return result
 
 
+def check_stranded(b: Boundaries) -> CheckResult:
+    result = CheckResult("V-GEOM-5", "No district has a filled piece stranded behind a claim")
+    for uid, geom in zip(b.districts["unit_id"], b.districts.geometry, strict=True):
+        result.compared += 1
+        parts = sorted(shapely.get_parts(geom), key=lambda g: g.area, reverse=True)
+        for claim_id, claim in zip(b.claims["claim_id"], b.claims.geometry, strict=True):
+            if len(parts) < 2 or parts[0].distance(claim) > 0:
+                continue
+            stranded = [p for p in parts[1:] if p.distance(claim) == 0]
+            if stranded:
+                km2 = gpd.GeoSeries(stranded, crs=b.districts.crs).to_crs(EQUAL_AREA).area.sum()
+                detail = f"{len(stranded)} piece(s) beyond {claim_id}"
+                result.findings.append(
+                    _finding(result.check, str(uid), "stranded", round(km2 / 1e6, 3), detail)
+                )
+    return result
+
+
 def check_deviation(b: Boundaries) -> CheckResult:
     result = CheckResult("V-GEOM-4", "Shape area vs official census area (reported, not failed)")
     dev = b.districts["deviation_pct"].abs()
@@ -124,6 +144,7 @@ def validate(b: Boundaries, explanations: dict[Key, Explanation] | None = None) 
         check_overlaps,
         check_claims,
         check_deviation,
+        check_stranded,
     ]
     known = load_explanations(PACKAGE) if explanations is None else explanations
     return run_checks(b, checks, known)

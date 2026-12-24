@@ -6,7 +6,7 @@ the geometry moves to official sources before pop-map scales or makes money (ADR
 """
 
 DATASET_ID = "india-boundaries-c2011"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 ATTRIBUTION = (
     "District boundaries: DataMeet India community, Census 2011 district map "
     "(github.com/datameet/maps), CC BY 2.5 India. India outline: DataMeet india-composite (CC0)."

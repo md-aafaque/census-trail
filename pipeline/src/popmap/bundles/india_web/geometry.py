@@ -88,6 +88,20 @@ def _km(geom: shapely.Geometry) -> float:
     return round(length / 1000, 1)
 
 
+def _tidal_creeks(outline: BaseGeometry, land: BaseGeometry) -> BaseGeometry:
+    """Narrow gaps in the outline that open to the sea: channels between India's own islands.
+
+    Natural Earth draws the Sundarbans and the creeks of Kutch as solid land, joined to the
+    neighbour's. Taken as a neighbour, every channel would get a land border along both banks.
+    """
+    half = NEIGHBOUR_MIN_HALF_WIDTH_M
+    gaps = shapely.get_parts(outline.buffer(half).buffer(-half).difference(outline))
+    region = gpd.GeoSeries([shapely.box(*REGION)], crs=LONLAT).to_crs(WEB).iloc[0]
+    sea = region.difference(shapely.union(land, outline))
+    shapely.prepare(sea)
+    return shapely.union_all([gap for gap in gaps if sea.distance(gap) < LAND_BUFFER_M])
+
+
 def _split_outline(
     outline: BaseGeometry, land: BaseGeometry
 ) -> tuple[shapely.MultiLineString, shapely.MultiLineString]:
@@ -95,7 +109,7 @@ def _split_outline(
     # Natural Earth's generalised coast and ours differ, so land minus India leaves slivers
     # along India's own coast and patches over estuaries. Real neighbours are countries: keep
     # only pieces that are large and survive an inward buffer. They touch the border exactly.
-    leftover = shapely.get_parts(land.difference(outline))
+    leftover = shapely.get_parts(land.difference(outline).difference(_tidal_creeks(outline, land)))
     neighbours = shapely.union_all(
         [
             part
