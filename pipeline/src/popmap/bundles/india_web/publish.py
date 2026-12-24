@@ -12,6 +12,7 @@ import polars as pl
 
 from popmap import __version__
 from popmap.bundles.india_web import (
+    ATOLLS,
     BUNDLE_ID,
     INPUTS,
     MAX_ZOOM,
@@ -185,6 +186,7 @@ def _manifest(bundle: Bundle, inputs: list[dict[str, str]]) -> dict[str, Any]:
                 "file": "geo-overview.topo.json",
                 "use": "the first view, until the detail has loaded",
                 "simplifyMetres": OVERVIEW_SIMPLIFY_M,
+                "simplifyMetresExcept": {ATOLLS: SIMPLIFY_M},
                 "lineKm": bundle.geometry.overview.line_km,
             },
             "cleaningRepairs": bundle.geometry.repairs,

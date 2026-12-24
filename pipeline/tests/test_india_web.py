@@ -8,10 +8,11 @@ import polars as pl
 import pytest
 import shapely
 
+from popmap.bundles.india_web import ATOLLS, OVERVIEW_SIMPLIFY_M
 from popmap.bundles.india_web.checks import Bundle, border_offsets, check_official_border
 from popmap.bundles.india_web.codec import decode_object, decode_values
 from popmap.bundles.india_web.data import build_values, unit_order
-from popmap.bundles.india_web.geometry import _split_outline
+from popmap.bundles.india_web.geometry import _simplify, _split_outline
 from popmap.sources import natural_earth
 
 ORDER_UNITS = pl.DataFrame(
@@ -162,6 +163,19 @@ def test_channels_between_islands_are_coast_not_land_border() -> None:
     known = shapely.LineString([(9e6, 2e6), (9e6 + 10e3, 2e6)])
     longer, _ = _split_outline(outline, land, known)
     assert longer.length == pytest.approx(border.length + 12e3)
+
+
+def test_the_overview_draws_borders_coarser_but_keeps_small_atolls() -> None:
+    teeth = [(10e3 + 1e3 * (i % 2), 1e3 * i) for i in range(21)]  # an edge that two shapes share
+    west = shapely.Polygon([(0, 20e3), (0, 0), *teeth])
+    east = shapely.Polygon([(30e3, 0), (30e3, 20e3), *reversed(teeth)])
+    atoll = shapely.Point(60e3, 10e3).buffer(2e3, quad_segs=2)  # eight sides, 11 km²
+    coarse = _simplify(["west", ATOLLS, "east"], [west, atoll, east], OVERVIEW_SIMPLIFY_M)
+    assert shapely.coverage_is_valid(coarse)
+    assert shapely.get_num_coordinates(coarse[0]) < shapely.get_num_coordinates(west) / 2
+    assert shapely.equals(coarse[1], atoll)
+    unnamed = _simplify(["west", "atoll", "east"], [west, atoll, east], OVERVIEW_SIMPLIFY_M)
+    assert unnamed[1].area < 0.8 * atoll.area  # what the exception prevents
 
 
 def test_the_drawn_border_is_measured_to_the_nearest_part_of_the_official_outline() -> None:

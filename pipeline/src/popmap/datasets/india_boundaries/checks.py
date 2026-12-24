@@ -3,7 +3,7 @@
 The layer is approximate by decision (ADR-0012), so area deviation is reported, not failed.
 What must hold: every census district has exactly one valid polygonal shape; districts do not
 overlap beyond the small slivers measured on 2026-12-05; no value-filled area overlaps a claim
-or is stranded behind one.
+or is stranded behind one; no large piece lies where the Survey of India's outline has no land.
 """
 
 from collections.abc import Callable
@@ -12,7 +12,7 @@ from typing import Any
 import geopandas as gpd
 import shapely
 
-from popmap.datasets.india_boundaries.build import EQUAL_AREA, Boundaries
+from popmap.datasets.india_boundaries.build import EQUAL_AREA, SURVEY_OUTLINE, Boundaries
 from popmap.validation import (
     CheckResult,
     Explanation,
@@ -28,6 +28,10 @@ EXPECTED_DISTRICTS = 640
 MAX_PAIR_OVERLAP_KM2 = 10.0  # largest measured 2026-12-05: 5.52 km² (districts 104/109)
 MAX_TOTAL_OVERLAP_KM2 = 10.0  # total measured: 5.52 km²
 MAX_CLAIM_OVERLAP_KM2 = 0.01
+# The outline is a copy that lacks some real islands. The largest far from its land are Barren
+# Island and Narcondam, 8.3 km² each; the smallest reef that was drawn as land had 47.9 km².
+MAX_STRAY_KM2 = 10.0
+MAX_STRAY_KM = 5.0
 
 
 def _finding(check: str, area: str, measure: str, diff: float, detail: str) -> Finding:
@@ -121,6 +125,25 @@ def check_stranded(b: Boundaries) -> CheckResult:
     return result
 
 
+def check_stray_land(b: Boundaries) -> CheckResult:
+    result = CheckResult("V-GEOM-6", "No large piece of a district lies far from official land")
+    outlines = b.outline.to_crs(EQUAL_AREA)
+    official = outlines.geometry[outlines["outline_id"] == SURVEY_OUTLINE].iloc[0]
+    land = shapely.STRtree(shapely.get_parts(official))
+    pieces = b.districts[["unit_id", "geometry"]].to_crs(EQUAL_AREA).explode(ignore_index=True)
+    pieces = pieces[pieces.area / 1e6 > MAX_STRAY_KM2].reset_index(drop=True)
+    result.compared = len(pieces)
+    near = land.query(pieces.geometry, predicate="dwithin", distance=MAX_STRAY_KM * 1000)[0]
+    far = pieces.drop(index=sorted(set(near)))
+    for uid, piece in zip(far["unit_id"], far.geometry, strict=True):
+        km = piece.distance(official) / 1000
+        detail = f"{km:.0f} km from any land in the Survey of India's outline"
+        result.findings.append(
+            _finding(result.check, str(uid), "stray land", round(piece.area / 1e6, 3), detail)
+        )
+    return result
+
+
 def check_deviation(b: Boundaries) -> CheckResult:
     result = CheckResult("V-GEOM-4", "Shape area vs official census area (reported, not failed)")
     dev = b.districts["deviation_pct"].abs()
@@ -145,6 +168,7 @@ def validate(b: Boundaries, explanations: dict[Key, Explanation] | None = None) 
         check_claims,
         check_deviation,
         check_stranded,
+        check_stray_land,
     ]
     known = load_explanations(PACKAGE) if explanations is None else explanations
     return run_checks(b, checks, known)

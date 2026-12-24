@@ -4,6 +4,7 @@ import geopandas as gpd
 import shapely
 
 from popmap.datasets.india_boundaries.build import (
+    SURVEY_OUTLINE,
     Boundaries,
     _polygonal,
     cut_out,
@@ -15,6 +16,7 @@ from popmap.datasets.india_boundaries.checks import (
     check_claims,
     check_overlaps,
     check_stranded,
+    check_stray_land,
     check_units,
 )
 
@@ -60,6 +62,15 @@ def test_only_pieces_wholly_outside_the_official_outline_are_left_out() -> None:
     assert shapely.equals(kept, shapely.union_all([inside, across]))
 
 
+def test_a_reef_is_left_out_but_an_island_the_official_outline_lacks_stays() -> None:
+    official, inside = square(80, 20), square(80.1, 20.1, 0.2)
+    reef, island = square(82, 20, 0.2), square(83, 20, 0.2)
+    # The second point is on official land, so the piece there stays whatever the list says.
+    at = shapely.multipoints([(82.1, 20.1), (80.2, 20.2)])
+    kept = without_outliers(shapely.union_all([inside, reef, island]), official, at)
+    assert shapely.equals(kept, shapely.union_all([inside, island]))
+
+
 def test_a_stretch_of_the_official_outline_goes_the_shorter_way_round() -> None:
     official = shapely.union(shapely.box(0, 0, 10, 10), shapely.box(20, 0, 21, 1))
     west = stretch(official, shapely.Point(0, 1), shapely.Point(-1, 9))  # near it is enough
@@ -97,6 +108,16 @@ def test_a_filled_piece_stranded_behind_a_claim_is_flagged() -> None:
     assert check_stranded(beside).findings == []  # two districts, each whole
     split = shapely.union_all([square(80, 20), shapely.box(82, 20, 82.5, 21)])
     assert [f.area for f in check_stranded(boundaries({"a": split}, claim)).findings] == ["a"]
+
+
+def test_a_large_piece_far_from_official_land_is_flagged() -> None:
+    mainland, islet = square(80, 20), square(83, 20, 0.02)  # the islet is about 5 km²
+    for reef, areas in ((square(81.01, 20, 0.2), []), (square(82, 20, 0.2), ["a"])):
+        b = boundaries({"a": shapely.union_all([mainland, islet, reef])}, {})
+        b.outline = gpd.GeoDataFrame(
+            {"outline_id": [SURVEY_OUTLINE]}, geometry=[mainland], crs="EPSG:4326"
+        )
+        assert [f.area for f in check_stray_land(b).findings] == areas
 
 
 def test_units_need_one_valid_shape_each() -> None:

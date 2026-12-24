@@ -160,6 +160,12 @@ export default function MethodologyPage() {
           in the middle of Sir Creek. Four pieces of Koch Bihar inside Bangladesh are left out: they
           were enclaves, which the two countries exchanged in 2015.
         </p>
+        <p>
+          The community map also draws four reefs near Lakshadweep as islands. They are under water
+          except for a few small sandbanks where nobody lives, and the Survey&rsquo;s outline has no
+          land there, so they are left out. The islands that remain are drawn with their reefs and
+          lagoons, much larger than their land.
+        </p>
       </Section>
     </ContentPage>
   );

@@ -9,7 +9,7 @@ borders stay identical, and encoded as TopoJSON.
 from popmap.datasets import india_boundaries, india_population
 
 BUNDLE_ID = "india-web"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 INPUTS = (
     f"{india_population.DATASET_ID}@{india_population.VERSION}",
     f"{india_boundaries.DATASET_ID}@{india_boundaries.VERSION}",
@@ -35,6 +35,9 @@ SIMPLIFY_M = 250.0  # Visvalingam-Whyatt tolerance: well under a pixel at zoom 9
 # shows it until the detail has loaded. At the opening zooms (4.5 and below) a device pixel is
 # 1.7 km or more even on a 2x screen, so the difference does not show. 71k points, not 294k.
 OVERVIEW_SIMPLIFY_M = 1_500.0
+# Lakshadweep is small atolls only, and at 1,500 m they would lose 11% of their area. It touches
+# no other shape, so the overview can keep its detail: 225 points, not 82 (2026-12-24).
+ATOLLS = "in.c2011.district.587"
 QUANTIZATION = 1_000_000  # TopoJSON grid, about 3 m. At 100,000 (30 m) and 300,000 the
 # snapping created self-intersections in narrow creeks and spits (measured 2026-12-08).
 LAND_BUFFER_M = 1_000.0  # outline within this of neighbouring land is a land border

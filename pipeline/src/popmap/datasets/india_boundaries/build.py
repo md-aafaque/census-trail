@@ -1,8 +1,8 @@
 """Build india-boundaries-c2011 from the raw datameet-in-maps files (ADR-0012, ADR-0011 §8).
 
 Steps, each documented: verify the raw files against their manifest; repair invalid shapes;
-join districts to the india-population units by census code; correct the two places where the
-layer leaves India's official border, using the Survey of India's outline; keep the "Data Not
+join districts to the india-population units by census code; correct three districts with the
+Survey of India's outline (two border places, and reefs drawn as land); keep the "Data Not
 Available" polygon as a claim area; cut Aksai Chin, and the parts of Leh stranded beyond it, out
 of Leh's filled area (claimed territory the census did not enumerate) and keep them as a claim;
 dissolve states and India; record each district's area deviation from the official census area.
@@ -42,6 +42,15 @@ KACHCHH = "468"
 # The border runs up the middle of Sir Creek from the sea, then east to a corner in the Rann.
 SIR_CREEK = ((68.19, 23.69), (68.745, 23.967))  # its two ends, lon/lat
 SIR_CREEK_REACH_M = 2_500.0  # the marsh lies at most 2.13 km from that line (2026-12-24)
+LAKSHADWEEP = "587"
+# Three reefs and a sunken bank that the layer draws as islands, 410 km² in all. The Survey of
+# India's outline has no land there, and OpenStreetMap has 0.04 km² (2026-12-24).
+REEFS = {  # a point in each, lon/lat
+    "Cherbaniani Reef": (71.904, 12.344),
+    "Byramgore Reef": (71.789, 11.913),
+    "Perumal Par": (72.053, 11.171),
+    "Elikalpeni Bank": (74.043, 11.277),
+}
 SURVEY_OUTLINE = "india.survey-of-india"
 SURVEY_SIR_CREEK = "india.survey-of-india.sir-creek"
 
@@ -91,14 +100,22 @@ def _polygonal(geom: shapely.Geometry) -> shapely.Geometry:
     return shapely.union_all(parts)
 
 
-def without_outliers(district: shapely.Geometry, official: shapely.Geometry) -> shapely.Geometry:
+def without_outliers(
+    district: shapely.Geometry, official: shapely.Geometry, at: shapely.Geometry | None = None
+) -> shapely.Geometry:
     """A district without its detached pieces that lie wholly outside the official outline.
 
     For Koch Bihar these are former enclaves inside Bangladesh. The two countries exchanged their
     enclaves on 31 July 2015, and the map shows today's borders.
+
+    With `at`, only the pieces at those points go. For Lakshadweep these are the reefs: the
+    outline also lacks Pitti, which is a real island and stays.
     """
     parts = shapely.get_parts(district)
-    return shapely.union_all(parts[shapely.intersects(parts, official)])
+    outliers = ~shapely.intersects(parts, official)
+    if at is not None:
+        outliers &= shapely.intersects(parts, at)
+    return shapely.union_all(parts[~outliers])
 
 
 def stretch(
@@ -177,7 +194,7 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
         columns={"DISTRICT": "source_name", "area_km2": "census_km2", "name": "name"}
     )
 
-    # The layer leaves India's official border in two places.
+    # The layer leaves India's official border in two places, and draws four reefs as land.
     survey = gpd.read_file(paths["soi-indiaboundary/shp"]).to_crs("EPSG:4326")
     official = _polygonal(shapely.union_all([_polygonal(g) for g in survey.geometry]))
     ends = gpd.GeoSeries(shapely.points(SIR_CREEK), crs="EPSG:4326").to_crs(EQUAL_AREA)
@@ -198,6 +215,13 @@ def build(raw: Path, units: pl.DataFrame) -> Boundaries:
             KACHCHH,
             "taken up to the official border along Sir Creek",
             joined(shapes[KACHCHH], strip),
+        ),
+        (
+            LAKSHADWEEP,
+            f"reefs, mostly under water, left out: {', '.join(REEFS)}",
+            without_outliers(
+                shapes[LAKSHADWEEP], official, shapely.multipoints(list(REEFS.values()))
+            ),
         ),
     ):
         km2 = gpd.GeoSeries([shapes[code], shape], crs="EPSG:4326").to_crs(EQUAL_AREA).area / 1e6

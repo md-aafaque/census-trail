@@ -4,7 +4,8 @@ Steps, each measured and reported:
 1. Clean the published districts and claims into a valid polygonal coverage. Neighbours then
    share exactly identical edges; the slivers between and over them are resolved.
 2. Simplify the coverage, keeping shared edges identical (no gaps or overlaps can appear). This
-   is done twice: the detail, and a coarser overview for the explorer's first view.
+   is done twice: the detail, and a coarser overview for the explorer's first view, in which
+   only the small atolls of Lakshadweep keep their detail.
 3. Split India's outline into land border and coast, using Natural Earth land and, at Sir Creek,
    the Survey of India's border.
 4. Place a label point inside each district and state.
@@ -23,6 +24,7 @@ from shapely.ops import polylabel
 from topojson.core.topology import Topology
 
 from popmap.bundles.india_web import (
+    ATOLLS,
     CLAIM_AKSAI_CHIN,
     CLAIM_PAKISTAN_CHINA,
     GAP_M,
@@ -168,6 +170,17 @@ def _control_lines(
     }
 
 
+def _simplify(ids: list[str], shapes: list[BaseGeometry], metres: float) -> list[BaseGeometry]:
+    """The coverage drawn coarser, with shared edges kept identical and the atolls in detail."""
+    simplified = np.array(shapes, dtype=object)
+    atolls = np.array([uid == ATOLLS for uid in ids])
+    for group, tolerance in ((~atolls, metres), (atolls, SIMPLIFY_M)):
+        simplified[group] = shapely.coverage_simplify(
+            simplified[group], tolerance, simplify_boundary=True
+        )
+    return list(simplified)
+
+
 def _encode(
     ids: list[str],
     cleaned: list[BaseGeometry],
@@ -176,11 +189,7 @@ def _encode(
     simplify_m: float,
     ne_loc: BaseGeometry,
 ) -> Resolution:
-    simplified = list(
-        shapely.coverage_simplify(
-            np.asarray(cleaned, dtype=object), simplify_m, simplify_boundary=True
-        )
-    )
+    simplified = _simplify(ids, cleaned, simplify_m)
     outline = shapely.coverage_union_all(np.asarray(simplified, dtype=object))
     land_border, coast = _split_outline(outline, land, border)
     control = _control_lines(ids, simplified, outline, ne_loc)

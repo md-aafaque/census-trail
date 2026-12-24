@@ -48,7 +48,7 @@ MAX_AREA_CHANGE_PCT = 2.0  # per shape of 100 km² or more
 MAX_AREA_CHANGE_KM2 = 2.0  # per shape under 100 km²
 LINE_TOLERANCE = 0.005  # land border + coast must equal the outline's length within 0.5%
 # The overview is drawn only at the opening zooms, where a device pixel covers 1.7 km or more.
-# Measured on 2026-12-09: at most 6.7% (shapes of 100 km² or more) and 5.1 km² (smaller ones).
+# Measured on 2026-12-24: at most 4.2% (shapes of 100 km² or more) and 5.1 km² (smaller ones).
 # These limits guard against a regression; they are not a licence to draw worse.
 OVERVIEW_MAX_AREA_CHANGE_PCT = 8.0
 OVERVIEW_MAX_AREA_CHANGE_KM2 = 8.0
