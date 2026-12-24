@@ -54,6 +54,9 @@ const topology = {
       geometries: [
         { type: "LineString", arcs: [1], properties: { id: "landBorder" } },
         { type: "LineString", arcs: [5], properties: { id: "coast" } },
+        { type: "LineString", arcs: [5], properties: { id: "claimedBorder" } },
+        { type: "LineString", arcs: [2], properties: { id: "loc" } },
+        { type: "LineString", arcs: [2], properties: { id: "lac" } },
       ],
     },
   },
@@ -97,6 +100,11 @@ describe("buildGeometry", () => {
     expect(g.coast.properties).toEqual({ id: "coast" });
     expect(g.labels.features.map((f) => f.geometry.coordinates)).toEqual([[0.5, 0.5]]);
     expect(g.bounds).toEqual([0, 0, 3, 1]);
+  });
+
+  it("keeps the lines of control and the claimed border (F-06)", () => {
+    expect(g.control.features.map((f) => f.properties.kind)).toEqual(["loc", "lac"]);
+    expect(g.claimedBorder.properties).toEqual({ id: "claimedBorder" });
   });
 
   it("gives the same result when built in steps", async () => {

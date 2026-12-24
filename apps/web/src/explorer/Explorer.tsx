@@ -80,10 +80,15 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export default function Explorer() {
   const [state, update] = useViewState();
   const [theme, setTheme] = useTheme();
+  // Below 1024 px the top bar has two rows; below 768 px (phones) the legend and timeline are
+  // compact and a place opens as a bottom sheet. 768–1023 px: the panel lies over the map.
   const mobile = !useMedia("(min-width: 1024px)");
+  const phone = !useMedia("(min-width: 768px)");
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [shapes, setShapes] = useState<Shapes | null>(null);
+  // The overview stays: the map draws it at national zooms, the detail from zoom 5.5 (MapView).
+  const [overview, setOverview] = useState<MapGeometry | null>(null);
   const [detailFailed, setDetailFailed] = useState(false);
   const [docs, setDocs] = useState<Record<string, ValuesDoc>>({});
   const [locators, setLocators] = useState<Locators | null>(null);
@@ -137,6 +142,7 @@ export default function Explorer() {
       const geometry = buildGeometry(topology, units, manifest.geometry.claims);
       const bounds = unitBounds(units, geometry);
       performance.mark("popmap:geometry-built");
+      setOverview(geometry);
       setShapes({ geometry, bounds, detail: false });
       const linked = linkedPlace ? bounds.get(linkedPlace) : undefined;
       if (linked) setFocus({ bounds: linked, key: `link-${linkedPlace}` });
@@ -243,7 +249,7 @@ export default function Explorer() {
     [units, doc, state.round, theme],
   );
 
-  const circleMaxPx = mobile ? 10 : 18;
+  const circleMaxPx = phone ? 10 : 18;
   const symbols = useMemo<FeatureCollection<Point, { r: number }> | null>(() => {
     if (!units || !doc || state.layer !== "population" || cmpVar) return null;
     return {
@@ -337,17 +343,17 @@ export default function Explorer() {
     );
   }
   // Keep India (or the open place) clear of the legend strip, the bottom sheet and the panel.
-  const padding: Padding = mobile
+  const padding: Padding = phone
     ? {
         top: 16,
         right: 12,
         bottom: selected !== null ? Math.round(size.height * 0.62) : 150,
         left: 12,
       }
-    : { top: 28, right: selected !== null ? 428 : 28, bottom: 28, left: 28 };
+    : { top: 28, right: selected !== null ? (mobile ? 388 : 428) : 28, bottom: 28, left: 28 };
 
   let tooltip: TooltipContent | null = null;
-  if (hover && hover.id !== null && !mobile && meta && index && doc) {
+  if (hover && hover.id !== null && !phone && meta && index && doc) {
     if (hover.id >= CLAIM_BASE) {
       const claim = CLAIM_TEXT[meta.manifest.geometry.claims[hover.id - CLAIM_BASE]];
       tooltip = {
@@ -439,7 +445,8 @@ export default function Explorer() {
             aria-hidden="true"
           >
             <MapView
-              geometry={shapes?.geometry ?? null}
+              geometry={overview}
+              detail={shapes?.detail ? shapes.geometry : null}
               claims={meta.manifest.geometry.claims}
               theme={theme}
               paints={swipePaints}
@@ -454,6 +461,7 @@ export default function Explorer() {
               onSelect={() => {}}
               onReady={() => {}}
               cameraBus={cameraBus}
+              worldview={state.borders}
               follow
               interactive={false}
             />
@@ -470,7 +478,7 @@ export default function Explorer() {
         {state.compare && state.view === "map" && (
           <div
             className={
-              mobile
+              phone
                 ? "pointer-events-none absolute inset-x-2.5 top-2.5 z-20"
                 : "pointer-events-none absolute left-4 top-4 z-20"
             }
@@ -487,14 +495,16 @@ export default function Explorer() {
                   : "Growth already measures change between censuses: it has no change map."
               }
               onClose={() => update({ compare: null })}
-              compact={mobile}
+              compact={phone}
             />
           </div>
         )}
         {meta && (
           <MapView
             cameraBus={cameraBus}
-            geometry={shapes?.geometry ?? null}
+            worldview={state.borders}
+            geometry={overview}
+            detail={shapes?.detail ? shapes.geometry : null}
             claims={meta.manifest.geometry.claims}
             theme={theme}
             paints={painted?.paints ?? null}
@@ -509,7 +519,7 @@ export default function Explorer() {
             onHover={setHover}
             // On a phone the sheet covers the map's foot, so the map brings the place into view;
             // on a wide screen the map stays as it is (spec F-01).
-            onSelect={(i) => choose(i, mobile)}
+            onSelect={(i) => choose(i, phone)}
             onReady={onMapReady}
           />
         )}
@@ -548,7 +558,7 @@ export default function Explorer() {
         {state.view === "map" && painted && (
           <div
             className={
-              mobile
+              phone
                 ? "pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10"
                 : "pointer-events-none absolute bottom-4 left-4 z-10"
             }
@@ -558,6 +568,8 @@ export default function Explorer() {
               round={state.round}
               between={betweenYear}
               compare={state.compare ? { mode: state.compare, from: state.from } : null}
+              borders={state.borders}
+              onBorders={(borders) => update({ borders })}
               theme={theme}
               facts={painted.facts}
               offRound={offRound}
@@ -565,7 +577,7 @@ export default function Explorer() {
               onGrowth={(growth) => update({ growth })}
               onInfo={() => setSourcesOpen(true)}
               circleMaxPx={circleMaxPx}
-              compact={mobile}
+              compact={phone}
             />
           </div>
         )}
@@ -588,7 +600,8 @@ export default function Explorer() {
             paint={painted.paints.get(selected)}
             rank={rank}
             approximateNote={meta.manifest.attribution.approximateNote}
-            mobile={mobile}
+            mobile={phone}
+            narrow={mobile && !phone}
             chartVar={baseVar}
             from={cmpVar ? state.from : undefined}
             onClose={() => update({ place: null })}
@@ -633,7 +646,8 @@ export default function Explorer() {
         }
         india={india}
         onIndia={() => choose(units?.findIndex((u) => u.level === "country") ?? null, false)}
-        compact={mobile}
+        compact={phone}
+        narrow={mobile && !phone}
       />
       {sourcesOpen && meta && (
         <SourcesPanel sources={meta.sources} manifest={meta.manifest} onClose={closeSources} />

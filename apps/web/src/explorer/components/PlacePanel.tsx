@@ -23,6 +23,8 @@ interface Props {
   rank: { rank: number; of: number } | null;
   approximateNote: string;
   mobile: boolean;
+  /** 768–1023 px: the panel is narrower. */
+  narrow?: boolean;
   /** The variable drawn in the history chart, when it differs from the key figure's (compare). */
   chartVar?: string;
   /** Comparing: the earlier census of the change shown. */
@@ -85,7 +87,7 @@ export function PlacePanel(props: Props) {
 
   const position = props.mobile
     ? "fixed inset-x-0 bottom-0 top-[38%] z-30 rounded-t-2xl shadow-[0_-8px_32px_rgb(0_0_0/0.16)]"
-    : "absolute bottom-0 right-0 top-0 z-20 w-[400px] border-l border-line";
+    : `absolute bottom-0 right-0 top-0 z-20 border-l border-line ${props.narrow ? "w-[360px]" : "w-[400px]"}`;
 
   return (
     <aside
@@ -208,7 +210,7 @@ export function PlacePanel(props: Props) {
             unitIndex={unitIndex}
             round={round}
             theme={theme}
-            width={props.mobile ? 312 : 352}
+            width={props.mobile || props.narrow ? 312 : 352}
             height={props.mobile ? 128 : 150}
             format={(v) => formatVar(chartVar, v)}
             others={props.pins.map((p, i) => ({ unitIndex: p.unitIndex, dash: PIN_DASHES[i] }))}

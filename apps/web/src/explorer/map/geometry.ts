@@ -24,6 +24,9 @@ export interface MapGeometry {
   claimLimit: Feature<MultiLineString>;
   landBorder: Feature<Geometry>;
   coast: Feature<Geometry>;
+  /** F-06 (bundle 0.4.0): the claims' outer edge, and the lines of control (kind loc or lac). */
+  claimedBorder: Feature<Geometry>;
+  control: FeatureCollection<Geometry, { kind: "loc" | "lac" }>;
   labels: FeatureCollection<Point, { name: string; level: string; area: number }>;
   bounds: [number, number, number, number];
 }
@@ -137,6 +140,15 @@ function* build(
     claimLimit: lineFeature(claimLimit),
     landBorder: line("landBorder"),
     coast: line("coast"),
+    claimedBorder: line("claimedBorder"),
+    control: {
+      type: "FeatureCollection",
+      features: (["loc", "lac"] as const).map((kind) => ({
+        type: "Feature" as const,
+        geometry: line(kind).geometry,
+        properties: { kind },
+      })),
+    },
     labels,
     bounds: [bbox[0], bbox[1], bbox[2], bbox[3]],
   };

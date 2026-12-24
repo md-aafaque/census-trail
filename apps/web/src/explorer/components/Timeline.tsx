@@ -27,11 +27,22 @@ interface Props {
   /** Open India in the place panel, where its notes explain a caveat on the total. */
   onIndia: () => void;
   compact?: boolean;
+  /** 768–1023 px: a full timeline, but every third census labelled. */
+  narrow?: boolean;
 }
 
 const pos = (year: number) => ((year - FIRST_YEAR) / SPAN) * 100;
 
-export function Timeline({ round, onRound, between, onBetween, india, onIndia, compact }: Props) {
+export function Timeline({
+  round,
+  onRound,
+  between,
+  onBetween,
+  india,
+  onIndia,
+  compact,
+  narrow,
+}: Props) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const track = useRef<HTMLDivElement>(null);
@@ -240,7 +251,9 @@ export function Timeline({ round, onRound, between, onBetween, india, onIndia, c
           />
           {ROUNDS.map((r, i) => {
             // On a phone the track is narrow: only its ends are labelled.
-            const labelled = !compact || i === 0 || i === ROUNDS.length - 1;
+            const labelled = compact
+              ? i === 0 || i === ROUNDS.length - 1
+              : !narrow || i % 3 === 0 || i === ROUNDS.length - 1;
             return (
               <div
                 key={r}

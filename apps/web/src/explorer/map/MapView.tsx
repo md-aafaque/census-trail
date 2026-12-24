@@ -53,8 +53,10 @@ export interface HoverInfo {
 }
 
 interface Props {
-  /** The shapes to draw: null until the overview has loaded, then the overview, then the detail. */
+  /** The overview shapes (null until loaded), drawn at national zooms. */
   geometry: MapGeometry | null;
+  /** The detailed shapes, once loaded: drawn from DETAIL_ZOOM in. */
+  detail?: MapGeometry | null;
   claims: string[];
   theme: Theme;
   /** Each district's colour and pattern: null until the values have loaded. */
@@ -80,6 +82,8 @@ interface Props {
   camera?: Camera | null;
   /** A following map takes no input of its own. */
   interactive?: boolean;
+  /** F-06 worldview: which border the claimed areas' edge and the lines of control draw as. */
+  worldview?: "official" | "control";
 }
 
 export interface Camera {
@@ -163,6 +167,33 @@ function applyPaints(
 function applySymbols(map: MapLibreMap, symbols: Props["symbols"]) {
   setSourceData(map, "symbols", symbols ?? { type: "FeatureCollection", features: [] });
   map.setLayoutProperty("symbols", "visibility", symbols ? "visible" : "none");
+}
+
+/**
+ * Overview below zoom 5, detail from 5.5 (in between, whatever is shown stays): re-colouring a
+ * year touches every vertex shown, and at national zooms the overview has a quarter of them.
+ */
+const DETAIL_ZOOM = 5.5;
+const OVERVIEW_ZOOM = 5;
+
+function pickGeometry(
+  map: MapLibreMap,
+  p: { geometry: MapGeometry | null; detail?: MapGeometry | null },
+  shownNow: MapGeometry | null,
+): MapGeometry | null {
+  const zoom = map.getZoom();
+  if (!p.detail) return p.geometry;
+  if (zoom >= DETAIL_ZOOM) return p.detail;
+  if (zoom < OVERVIEW_ZOOM) return p.geometry;
+  return shownNow ?? p.geometry;
+}
+
+function applyWorldview(map: MapLibreMap, worldview: "official" | "control") {
+  const show = (layer: string, on: boolean) =>
+    map.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
+  show("claimed-border-official", worldview === "official");
+  show("claimed-border-control", worldview === "control");
+  show("control-lines", worldview === "control");
 }
 
 function applyGeometry(map: MapLibreMap, geometry: MapGeometry) {
@@ -298,8 +329,10 @@ export default function MapView(props: Props) {
       // The container has its final size now.
       map.resize();
       ready.current = true;
-      if (current.geometry) takeGeometry(map, current.geometry);
+      const first = pickGeometry(map, current, null);
+      if (first) takeGeometry(map, first);
       applySymbols(map, current.symbols);
+      applyWorldview(map, current.worldview ?? "official");
       if (current.selected !== null) {
         map.setFeatureState({ source: "units", id: current.selected }, { selected: true });
         selectedRef.current = current.selected;
@@ -310,6 +343,14 @@ export default function MapView(props: Props) {
       const found = map.queryRenderedFeatures(e.point, { layers: ["units-a"] })[0];
       return found && typeof found.id === "number" ? found.id : null;
     };
+    map.on("zoomend", () => {
+      if (!ready.current) return;
+      const want = pickGeometry(map, latest.current, shown.current);
+      if (want && want !== shown.current) {
+        applyGeometry(map, want);
+        shown.current = want;
+      }
+    });
     map.on("move", () => {
       const c = map.getCenter();
       if (latest.current.follow) return;
@@ -358,8 +399,10 @@ export default function MapView(props: Props) {
   // The overview, then the detail: same features, finer shapes. Colours stay as they are.
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready.current && props.geometry) takeGeometry(map, props.geometry);
-  }, [props.geometry, takeGeometry]);
+    const pick =
+      map && pickGeometry(map, { geometry: props.geometry, detail: props.detail }, shown.current);
+    if (map && ready.current && pick) takeGeometry(map, pick);
+  }, [props.geometry, props.detail, takeGeometry]);
 
   // Year, layer or theme changed: new colours. The first colours appear at once.
   useEffect(() => {
@@ -414,6 +457,11 @@ export default function MapView(props: Props) {
       duration: latest.current.reducedMotion || !armed.current ? 0 : 800,
     });
   }, [props.focus]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready.current) applyWorldview(map, props.worldview ?? "official");
+  }, [props.worldview]);
 
   // A following map (swipe) copies the leading map's camera.
   useEffect(() => {

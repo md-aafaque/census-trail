@@ -14,6 +14,7 @@ describe("URL state (F-11)", () => {
       pins: [],
       compare: null,
       from: 1951,
+      borders: "official",
     });
   });
 
@@ -30,6 +31,7 @@ describe("URL state (F-11)", () => {
       pins: [],
       compare: null,
       from: 1951,
+      borders: "official",
     });
   });
 
@@ -80,6 +82,7 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1901,
+        borders: "official",
       },
       {
         layer: "growth",
@@ -91,6 +94,7 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1901,
+        borders: "official",
       },
       {
         layer: "sexratio",
@@ -102,6 +106,7 @@ describe("URL state (F-11)", () => {
         pins: [],
         compare: null,
         from: 1951,
+        borders: "official",
       },
     ];
     for (const s of states) expect(parseState(serializeState(s))).toEqual(s);

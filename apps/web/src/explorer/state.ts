@@ -21,6 +21,8 @@ export interface ViewState {
   compare: "change" | "swipe" | null;
   /** The earlier census when comparing (the later one is `round`). */
   from: number;
+  /** Worldview (F-06, ADR-0004): India's official view, or the lines of control as drawn on the ground. */
+  borders: "official" | "control";
 }
 
 /** The earlier census a comparison starts from by default: 1951, or the first census. */
@@ -48,6 +50,7 @@ export const DEFAULT_STATE: ViewState = {
   pins: [],
   compare: null,
   from: 1951,
+  borders: "official",
 };
 
 const PLACE = /^in\.c2011\.(country|state|district)\.\d{2,3}$/;
@@ -71,6 +74,7 @@ export function parseState(search: string): ViewState {
     view: q.get("view") === "table" ? "table" : "map",
     between: between && !compare,
     compare,
+    borders: q.get("borders") === "control" ? "control" : "official",
     from: ROUNDS.includes(fromParam) && fromParam < round ? fromParam : defaultFrom(round),
     pins: [...new Set((q.get("pins") ?? "").split(","))]
       .filter((id) => PLACE.test(id))
@@ -87,6 +91,7 @@ export function serializeState(state: ViewState): string {
   if (state.view !== DEFAULT_STATE.view) q.set("view", state.view);
   if (state.between) q.set("between", "1");
   if (state.pins.length) q.set("pins", state.pins.join(","));
+  if (state.borders !== DEFAULT_STATE.borders) q.set("borders", state.borders);
   if (state.compare) {
     q.set("compare", state.compare);
     q.set("from", String(state.from));
