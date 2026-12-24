@@ -11,7 +11,8 @@
     "test": "vitest run",
     "data:sync": "node scripts/sync-data.mjs",
     "measure": "node scripts/measure-load.mjs",
-    "a11y": "node scripts/a11y.mjs"
+    "a11y": "node scripts/a11y.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",

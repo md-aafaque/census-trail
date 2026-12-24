@@ -2,13 +2,20 @@
 
 The pop-map web app: Next.js (App Router) with TypeScript and Tailwind CSS.
 
-```sh
-pnpm dev         # http://localhost:3000
-pnpm build
-pnpm lint
-pnpm typecheck   # generates route types, then runs tsc
-```
+Run these from the repository root with `pnpm --filter web <script>`. The root also has shortcuts
+for `dev`, `build`, `lint`, `typecheck` and `test`.
 
-Run these from the repo root with `pnpm --filter web <script>`, or via the root scripts.
+| Script                      | What it does                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `data:sync`                 | Copies the site's data from `POP_MAP_DATA` into `public/data/`, checking every file. Run it first. |
+| `dev`                       | Starts the app on http://localhost:3000                                                            |
+| `build`, `start`            | Makes a production build, and serves it                                                            |
+| `lint`, `typecheck`, `test` | ESLint; route types and `tsc`; Vitest                                                              |
+| `a11y <url>`                | Checks accessibility rules and the map's credit in Chrome, against a production build              |
+| `measure <url>`             | Times first visits on simulated 4G in Chrome, against a production build                           |
+| `screenshots <url>`         | Retakes the main README's screenshots                                                              |
+
+The main README explains [how to build the data](../../README.md#run-it-locally).
+
 This Next.js version differs from older releases: read `AGENTS.md` and the guides in
 `node_modules/next/dist/docs/` before changing framework code.
