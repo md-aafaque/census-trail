@@ -12,7 +12,8 @@
     "data:sync": "node scripts/sync-data.mjs",
     "measure": "node scripts/measure-load.mjs",
     "a11y": "node scripts/a11y.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "preview-picture": "node scripts/preview-picture.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",

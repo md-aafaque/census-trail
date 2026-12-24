@@ -5,6 +5,10 @@ import { InlineScript } from "./InlineScript";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Link previews need full addresses. The picture is opengraph-image.png, beside this file; each
+  // page's own title and description go with it.
+  metadataBase: new URL("https://census-trail.vercel.app"),
+  openGraph: { type: "website", siteName: "Census Trail", locale: "en_IN" },
   title: "Census Trail: India's population by district, 1901–2011",
   description:
     "An accuracy-first atlas of population through time. Census figures for every district of India from 1901 to 2011, each traceable to its source table.",

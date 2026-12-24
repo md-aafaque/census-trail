@@ -14,6 +14,7 @@ for `dev`, `build`, `lint`, `typecheck` and `test`.
 | `a11y <url>`                | Checks accessibility, the map's credit and the top bar in Chrome, against a production build       |
 | `measure <url>`             | Times first visits on simulated 4G in Chrome, against a production build                           |
 | `screenshots <url>`         | Retakes the main README's screenshots                                                              |
+| `preview-picture <url>`     | Retakes the picture that shows when a link to the site is shared, `src/app/opengraph-image.png`    |
 
 The main README explains [how to build the data](../../README.md#run-it-locally).
 
