@@ -144,10 +144,12 @@ def test_channels_between_islands_are_coast_not_land_border() -> None:
     def box(x0: float, y0: float, x1: float, y1: float) -> shapely.Polygon:  # km, a made-up delta
         return shapely.box(9e6 + x0 * 1e3, 2e6 + y0 * 1e3, 9e6 + x1 * 1e3, 2e6 + y1 * 1e3)
 
-    # An island in the corner between the sea (south) and a neighbour (east), with 1 km channels
-    # to the mainland on its other two sides. The land layer fills the channels in.
+    # An island in the corner between the sea (south) and a neighbour (east). 1 km channels part it
+    # from the mainland on its other two sides, and meet in a basin too wide to be a channel. The
+    # land layer fills all of it in.
     mainland = shapely.union_all([box(0, 0, 50, 200), box(0, 101, 100, 200)])
-    outline = shapely.union_all([mainland, box(51, 0, 100, 100)])
+    island = shapely.difference(box(51, 0, 100, 100), box(51, 90, 61, 100))
+    outline = shapely.union_all([mainland, island])
     border, coast = _split_outline(outline, box(0, 0, 300, 200))
     assert 195e3 < border.length < 205e3  # the 200 km that face the neighbour
     assert border.length + coast.length == pytest.approx(outline.boundary.length)

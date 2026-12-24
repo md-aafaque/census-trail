@@ -9,7 +9,7 @@ borders stay identical, and encoded as TopoJSON.
 from popmap.datasets import india_boundaries, india_population
 
 BUNDLE_ID = "india-web"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 INPUTS = (
     f"{india_population.DATASET_ID}@{india_population.VERSION}",
     f"{india_boundaries.DATASET_ID}@{india_boundaries.VERSION}",
@@ -38,9 +38,7 @@ OVERVIEW_SIMPLIFY_M = 1_500.0
 QUANTIZATION = 1_000_000  # TopoJSON grid, about 3 m. At 100,000 (30 m) and 300,000 the
 # snapping created self-intersections in narrow creeks and spits (measured 2026-12-08).
 LAND_BUFFER_M = 1_000.0  # outline within this of neighbouring land is a land border
-NEIGHBOUR_MIN_HALF_WIDTH_M = 2_000.0  # neighbouring land must be over 4 km wide somewhere. A
-# narrower gap in India's outline within LAND_BUFFER_M of the sea is a tidal creek. Only the
-# Sundarbans and Kutch have any, whether that distance is 1 m or 10 km (measured 2026-12-24).
+NEIGHBOUR_MIN_HALF_WIDTH_M = 2_000.0  # neighbouring land must be over 4 km wide somewhere
 NEIGHBOUR_MIN_AREA_M2 = 1e9  # and cover at least 1,000 km² (map units): countries, not estuaries
 # F-06: the claims bordering India's administered districts, and how far a stretch of their edge
 # may lie from Natural Earth's "Line of control" to be called the Line of Control.

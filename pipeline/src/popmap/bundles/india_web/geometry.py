@@ -88,37 +88,45 @@ def _km(geom: shapely.Geometry) -> float:
     return round(length / 1000, 1)
 
 
-def _tidal_creeks(outline: BaseGeometry, land: BaseGeometry) -> BaseGeometry:
-    """Narrow gaps in the outline that open to the sea: channels between India's own islands.
+def _countries(land: BaseGeometry) -> BaseGeometry:
+    """The pieces of land that are large and survive an inward buffer: countries, not slivers."""
+    return shapely.union_all(
+        [
+            part
+            for part in shapely.get_parts(land)
+            if part.area >= NEIGHBOUR_MIN_AREA_M2
+            and not part.buffer(-NEIGHBOUR_MIN_HALF_WIDTH_M).is_empty
+        ]
+    )
 
-    Natural Earth draws the Sundarbans and the creeks of Kutch as solid land, joined to the
-    neighbour's. Taken as a neighbour, every channel would get a land border along both banks.
+
+def _neighbours(outline: BaseGeometry, land: BaseGeometry) -> BaseGeometry:
+    """The countries next to India, touching the outline exactly.
+
+    Natural Earth's generalised coast and ours differ, so land minus India also leaves slivers
+    along India's own coast and patches over estuaries. And it draws the Sundarbans and the creeks
+    of Kutch as solid land, joined to the neighbour's: taken as a neighbour, every channel between
+    India's own islands would get a land border along both banks. So whatever the sea reaches
+    without crossing India or a country is water. Narrow gaps count as passable at first; those
+    the sea does not reach, on the land border, go back to the neighbour.
     """
     half = NEIGHBOUR_MIN_HALF_WIDTH_M
-    gaps = shapely.get_parts(outline.buffer(half).buffer(-half).difference(outline))
+    beyond = land.difference(outline)
+    solid = _countries(beyond.difference(outline.buffer(half).buffer(-half)))
     region = gpd.GeoSeries([shapely.box(*REGION)], crs=LONLAT).to_crs(WEB).iloc[0]
     sea = region.difference(shapely.union(land, outline))
     shapely.prepare(sea)
-    return shapely.union_all([gap for gap in gaps if sea.distance(gap) < LAND_BUFFER_M])
+    # The metre of overlap closes hairline cracks between two shapes that share an edge.
+    passable = region.difference(shapely.union(outline, solid.buffer(SNAP_M)))
+    water = [part for part in shapely.get_parts(passable) if sea.intersects(part)]
+    return _countries(beyond.difference(shapely.union_all(water)))
 
 
 def _split_outline(
     outline: BaseGeometry, land: BaseGeometry
 ) -> tuple[shapely.MultiLineString, shapely.MultiLineString]:
     """India's outline as (land border, coast), using land beyond India to find neighbours."""
-    # Natural Earth's generalised coast and ours differ, so land minus India leaves slivers
-    # along India's own coast and patches over estuaries. Real neighbours are countries: keep
-    # only pieces that are large and survive an inward buffer. They touch the border exactly.
-    leftover = shapely.get_parts(land.difference(outline).difference(_tidal_creeks(outline, land)))
-    neighbours = shapely.union_all(
-        [
-            part
-            for part in leftover
-            if part.area >= NEIGHBOUR_MIN_AREA_M2
-            and not part.buffer(-NEIGHBOUR_MIN_HALF_WIDTH_M).is_empty
-        ]
-    )
-    near = neighbours.buffer(LAND_BUFFER_M)
+    near = _neighbours(outline, land).buffer(LAND_BUFFER_M)
     return _lines(outline.boundary.intersection(near)), _lines(outline.boundary.difference(near))
 
 
