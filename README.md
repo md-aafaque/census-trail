@@ -14,7 +14,7 @@ to the census table, row and column it came from.
 - **Map and timeline.** Population, density, growth and sex ratio at each of the 12 censuses, with
   a timeline that plays through them.
 - **A source for every figure.** Select ⓘ beside a number to see the calculation, the census table,
-  the row and the column, with links to the census file and to the archived copy that was used.
+  the row and the column, with a link to the census file and, if one was used, its archived copy.
 - **Comparison.** Any two censuses as one map of change, or side by side with a divider to drag.
   Pin places to compare their charts.
 - **Gaps and estimates in plain sight.** Dots mark figures the census office estimated, and
@@ -31,8 +31,8 @@ to the census table, row and column it came from.
 
 You need [Node.js 24](https://nodejs.org), [pnpm 10](https://pnpm.io/installation) and
 [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs Python 3.13 itself.
-The data is not in this repository, so the first run
-downloads the sources (57 MB, about four minutes) and builds it (about a minute and a half).
+The data is not in this repository, so the first run downloads the sources (57 MB, about four
+minutes) and builds the data (about a minute and a half).
 
 **1. Install the packages and make a folder for the data**, outside this repository. Give its full
 path.
@@ -145,7 +145,7 @@ pnpm --filter web measure http://localhost:3418    # first load on simulated 4G
 - **Four measures only:** population, density, growth and sex ratio.
 - **Not yet tried on a real phone.** It has been tested in Chrome at phone, tablet and desktop sizes.
 - **Cramped top bar in mid-sized windows.** Between 1,024 and about 1,140 pixels wide, the search box
-  shrinks to nothing and the theme button runs off the edge.
+  shrinks to almost nothing and the theme button runs off the edge.
 - **English only.**
 
 ## Data and credits
